@@ -1,0 +1,99 @@
+version: '3.8'
+
+# Production override: wires the api service to PostgreSQL and defines the
+# postgres + redis services for production use.
+#
+# Usage (from the repository root, with secrets in the deployment environment):
+#   docker compose -f docker-compose.yml -f docker-compose.postgres.yml --profile postgres up -d
+#
+# Required environment (no defaults, no hardcoded secrets):
+#   POSTGRES_PASSWORD  — strong password for the dairy_admin Postgres user
+#   JWT_SECRET         — >= 32 chars, unique to this deployment
+# Optional (sane production defaults are set below):
+#   POSTGRES_DB        — default dairyos_prod
+#   POSTGRES_USER      — default dairy_admin
+#   POSTGRES_HOST_PORT — default 127.0.0.1:5432 (localhost-only; the API
+#                        reaches Postgres over the internal network)
+#   REDIS_HOST_PORT    — default 127.0.0.1:6379 (localhost-only)
+#
+# Before first use, switch prisma/schema.prisma provider to "postgresql"
+# and apply the Postgres migration — see docs/DATABASE.md and
+# docs/POSTGRES_REHEARSAL.md. Do NOT apply
+# prisma/migrations/0001_init/migration.sql (SQLite DDL) to Postgres.
+# Run the full rehearsal in docs/POSTGRES_REHEARSAL.md on a machine with
+# Docker before any production cutover.
+
+services:
+  api:
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-dairy_admin}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the deployment environment}@postgres:5432/${POSTGRES_DB:-dairyos_prod}?schema=public
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ----------------------------------------------------------------------------
+  # PostgreSQL 16 — production database.
+  # Named volume dairyos_postgres_volume persists data across container
+  # recreation. Healthcheck gates the api service: the API only starts
+  # once Postgres accepts connections (depends_on: service_healthy).
+  # The host port is bound to 127.0.0.1 only — Postgres must not be
+  # reachable from the public network; the api container uses the
+  # internal `postgres` hostname.
+  # ----------------------------------------------------------------------------
+  postgres:
+    profiles:
+      - postgres
+    image: postgres:16-alpine
+    container_name: dairyos_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dairyos_prod}
+      POSTGRES_USER: ${POSTGRES_USER:-dairy_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the deployment environment}
+    ports:
+      - "${POSTGRES_HOST_PORT:-127.0.0.1:5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dairy_admin} -d ${POSTGRES_DB:-dairyos_prod}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - dairyos_network
+
+  # ----------------------------------------------------------------------------
+  # Redis 7 — production cache. Same localhost-only port binding as Postgres.
+  # ----------------------------------------------------------------------------
+  redis:
+    profiles:
+      - postgres
+    image: redis:7-alpine
+    container_name: dairyos_redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_HOST_PORT:-127.0.0.1:6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - dairyos_network
+
+volumes:
+  postgres_data:
+    name: dairyos_postgres_volume
+  redis_data:
+    name: dairyos_redis_volume
+
+networks:
+  dairyos_network:
+    name: dairyos_enterprise_network
+    driver: bridge
