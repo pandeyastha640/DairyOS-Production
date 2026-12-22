@@ -1,0 +1,631 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @default("")
+  role         String   @default("Operations Manager")
+  mfaEnabled   Boolean  @default(false)
+  mfaSecret    String   @default("")
+  farmerCode   String?
+  failedLoginCount Int   @default(0)
+  lockedUntil  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Farmer {
+  id            String   @id @default(uuid())
+  farmerCode    String   @unique
+  name          String
+  village       String
+  contactNumber String   @unique
+  cattleCount   Int      @default(0)
+  shgId         String?
+  gausevaStatus String   @default("Under Care")
+  nutritionPlan String   @default("")
+  traceabilityId String? @unique
+  bankAccount   String   @default("")
+  ifscCode      String   @default("")
+  status        String   @default("Active")
+  societyId     String?  @default("SOC-ANAND-01")
+  societyName   String?  @default("Anand Primary Milk Society")
+  bmcId         String?  @default("BMC-ANAND-NORTH")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  collections MilkCollectionRecord[]
+  bankAccounts BankAccount[]
+}
+
+model Cattle {
+  id               String   @id @default(uuid())
+  tagNumber        String   @unique
+  breed            String
+  ageYears         Int
+  lactation        Int      @default(1)
+  lactationStage   String   @default("Mid")
+  milkYieldLPerDay Float
+  feedCostPerDay   Float
+  health           String   @default("Healthy")
+  status           String   @default("Milking")
+  shedLocation     String
+  dailyFeedKg      Float    @default(28.0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model FeedItem {
+  id             String   @id @default(uuid())
+  feedCode       String   @unique
+  name           String
+  type           String
+  openingStockKg Float
+  purchasedKg    Float    @default(0)
+  consumedKg     Float    @default(0)
+  closingStockKg Float
+  unitCostPerKg  Float
+  daysRemaining  Float
+  reorderLevelKg Float
+  supplier       String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model MilkCollectionRecord {
+  id             String   @id @default(uuid())
+  collectionCode String   @unique
+  farmerId       String
+  farmerName     String
+  date           String
+  time           String
+  shift          String
+  centre         String
+  quantityLitres Float
+  fat            Float
+  snf            Float
+  temperatureC   Float
+  quality        String   @default("PASS")
+  ratePerLitre   Float
+  payableAmount  Float
+  idempotencyKey String?  @unique
+  period         String   @default("")
+  pricingVersion Int      @default(1)
+  testedBy       String   @default("QC Lab Desk")
+  societyId      String?  @default("SOC-ANAND-01")
+  bmcId          String?  @default("BMC-ANAND-NORTH")
+  createdAt      DateTime @default(now())
+
+  farmer Farmer @relation(fields: [farmerId], references: [farmerCode])
+}
+
+model QualityTestRecord {
+  id               String   @id @default(uuid())
+  batchNumber      String   @unique
+  sourceType       String
+  sourceName       String
+  quantityLitres   Float
+  fat              Float
+  snf              Float
+  clr              Float
+  temperatureC     Float
+  adulterationTest String   @default("Negative")
+  acidityPct       Float
+  mbrtHours        Float
+  result           String   @default("PASS")
+  tester           String
+  testTime         String
+  rejectionReason  String?
+  createdAt        DateTime @default(now())
+}
+
+model ChillingTank {
+  id                  String   @id @default(uuid())
+  tankCode            String   @unique
+  name                String
+  capacityLitres      Float
+  currentVolumeLitres Float
+  temperatureC        Float
+  agitatorStatus      String   @default("Running")
+  lastCleaned         String   @default("")
+  sensorHealth        String   @default("Optimal")
+  societyId           String?  @default("SOC-ANAND-01")
+  plantId             String?  @default("PLANT-ANAND-CENTRAL")
+  updatedAt           DateTime @updatedAt
+}
+
+model ProcessingBatch {
+  id                  String   @id @default(uuid())
+  batchId             String   @unique
+  date                String
+  pasteurizerLine     String
+  inputMilkLitres     Float
+  inputFatPct         Float
+  inputSnfPct         Float
+  yieldPercentage     Float
+  wastageLitres       Float
+  processingCostTotal Float
+  status              String   @default("In Progress")
+  startTime           String
+  completionTime      String
+  operator            String
+  createdAt           DateTime @default(now())
+}
+
+model ProductMaster {
+  id                String   @id @default(uuid())
+  sku               String   @unique
+  name              String
+  category          String
+  packSize          String
+  mrp               Float
+  sellingPrice      Float
+  productionCost    Float
+  currentStockUnits Int      @default(0)
+  expiryDays        Int      @default(3)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model PackagingItem {
+  id            String   @id @default(uuid())
+  itemCode      String   @unique
+  name          String
+  materialType  String
+  size          String
+  openingStock  Int
+  purchased     Int      @default(0)
+  consumed      Int      @default(0)
+  damaged       Int      @default(0)
+  closingStock  Int
+  unitCost      Float
+  reorderLevel  Int
+  daysRemaining Float
+  status        String   @default("Sufficient")
+  updatedAt     DateTime @updatedAt
+}
+
+model InventoryItem {
+  id             String   @id @default(uuid())
+  sku            String   @unique
+  name           String
+  category       String
+  openingBalance Int
+  inward         Int      @default(0)
+  outward        Int      @default(0)
+  closingBalance Int
+  unitValue      Float
+  totalValue     Float
+  status         String   @default("Sufficient")
+  updatedAt      DateTime @updatedAt
+}
+
+model DistributionRoute {
+  id                 String   @id @default(uuid())
+  routeCode          String   @unique
+  routeName          String
+  shift              String   @default("Morning")
+  vehicleNumber      String
+  driverName         String
+  distributorName    String
+  totalDispatchUnits Int
+  deliveredUnits     Int      @default(0)
+  returnUnits        Int      @default(0)
+  logisticsCost      Float
+  revenueGenerated   Float
+  departureTime      String
+  status             String   @default("Preparing")
+  stopsCount         Int      @default(5)
+  updatedAt          DateTime @updatedAt
+}
+
+model SalesOrder {
+  id                String   @id @default(uuid())
+  orderNumber       String   @unique
+  date              String
+  customerName      String
+  channel           String
+  product           String
+  quantityUnits     Int
+  unitRate          Float
+  totalAmount       Float
+  paymentStatus     String   @default("Pending")
+  fulfillmentStatus String   @default("Pending Dispatch")
+  societyId         String?  @default("SOC-ANAND-01")
+  // D7 — portal-issued GST numbers, recorded ONLY. The ERP never
+  // generates an e-way bill number or an e-invoice IRN / acknowledgement:
+  // a Finance Manager / CEO / Admin types in the number the GST portal
+  // issued and the ERP stores it verbatim for the invoice and the PDF.
+  // All nullable; existing orders are unaffected.
+  ewayBillNo        String?
+  ewayBillDate      String?
+  einvoiceIrn       String?
+  einvoiceAckNo     String?
+  einvoiceAckDate   String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model PaymentTransaction {
+  id             String   @id @default(uuid())
+  transactionRef String   @unique
+  recipientName  String
+  partyType      String
+  milkLitres     Float?
+  amount         Float
+  paymentDate    String
+  paymentMethod  String   @default("Direct Bank IMPS")
+  status         String   @default("Pending")
+  notes          String   @default("")
+  farmerId       String?
+  collectionId   String?
+  period         String?
+  settlementStatus String @default("Pending")
+  provider       String   @default("")
+  providerRef    String?
+  utr            String?
+  reconciledAt   DateTime?
+  createdAt      DateTime @default(now())
+}
+
+model AuditLogEntry {
+  id              String   @id @default(uuid())
+  timestamp       String
+  userName        String
+  userRole        String
+  module          String
+  action          String
+  recordId        String?
+  description     String
+  financialImpact String?
+  milkImpactLitres Float?
+  severity        String   @default("info")
+  createdAt       DateTime @default(now())
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model CattleReproductionRecord {
+  id                   String   @id @default(uuid())
+  cattleTag            String
+  eventType            String   // "Heat", "Insemination", "PD_Check", "Calving", "DryOff"
+  eventDate            String
+  semenStrawCode       String?  @default("")
+  bullBreed            String?  @default("")
+  pdStatus             String?  @default("Pending") // "Pending", "Positive", "Negative"
+  expectedCalvingDate  String?  @default("")
+  inseminatorName      String?  @default("")
+  notes                String?  @default("")
+  createdAt            DateTime @default(now())
+}
+
+model VaccinationRecord {
+  id                String   @id @default(uuid())
+  cattleTag         String
+  diseaseName       String   // "FMD", "Black Quarter", "Hemorrhagic Septicemia", "Brucellosis"
+  vaccinationDate   String
+  boosterDueDate    String
+  veterinarianName  String   @default("Dr. K. V. Patel, BVSc")
+  batchNumber       String   @default("VAC-2026-904")
+  status            String   @default("Administered") // "Administered", "Scheduled"
+  createdAt         DateTime @default(now())
+}
+
+model IoTDevice {
+  id              String   @id @default(uuid())
+  deviceCode      String   @unique
+  deviceName      String
+  societyId       String   @default("SOC-ANAND-01")
+  deviceType      String   // "LactoscanAnalyzer", "WeighingScale", "ChillingProbe", "FlowMeter"
+  apiKeyHash      String   @default("")
+  ipAddress       String?  @default("192.168.1.101")
+  status          String   @default("Online")
+  lastHeartbeat   DateTime @default(now())
+  firmwareVersion String   @default("v2.4.1")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model PaymentWebhookLog {
+  id                String   @id @default(uuid())
+  gateway           String   // "RazorpayX", "Cashfree", "DirectIMPS"
+  eventId           String   @unique
+  eventType         String
+  payloadJson       String
+  signatureVerified Boolean  @default(true)
+  status            String   @default("Processed")
+  createdAt         DateTime @default(now())
+}
+
+// ---- R1 additions (2026-12-20): settlement ledger, SVKK modules, auth hardening ----
+model PricingVersion {
+  version       Int      @id
+  baseRate      Float
+  fatBase       Float
+  fatCoeff      Float
+  snfBase       Float
+  snfCoeff      Float
+  failFat       Float
+  failSnf       Float
+  failTempC     Float
+  warnTempC     Float
+  warnFat       Float
+  effectiveFrom DateTime @default(now())
+  createdBy     String   @default("")
+  createdAt     DateTime @default(now())
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model RevokedToken {
+  jti       String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model PaymentAllocation {
+  id         String   @id @default(uuid())
+  paymentId  String
+  farmerId   String
+  period     String
+  amount     Float
+  collectionId String?
+  createdAt  DateTime @default(now())
+  @@index([farmerId, period])
+  @@index([paymentId])
+}
+
+model PaymentSettlement {
+  id           String    @id @default(uuid())
+  settlementRef String   @unique
+  paymentId    String    @unique
+  provider     String
+  providerRef  String?
+  utr          String?
+  amount       Float
+  status       String    @default("Settled")
+  bankAccountId String?
+  settledAt    DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+}
+
+// ---- R2 addition (2026-12-20): farmer bank-account (beneficiary) registry ----
+// A farmer's verified bank account used as the payout beneficiary. The
+// account number is stored in full server-side and NEVER returned or logged
+// in full — the API only ever exposes the masked form (****1234). At most
+// one account per farmer is active + Verified at a time (enforced by the
+// verify route, which deactivates any other active account in the same
+// transaction). The legacy Farmer.bankAccount / Farmer.ifscCode string
+// fields are kept untouched — this registry is additive. Provider-side
+// beneficiary ids (RazorpayX fund_account_id / Cashfree beneId) are NOT
+// stored here yet: they are created in the provider from a verified
+// registry row and passed as opts.beneficiaryId at settle time
+// (see docs/PAYMENTS.md §5).
+model BankAccount {
+  id                 String    @id @default(uuid())
+  farmerId           String
+  accountHolderName  String
+  accountNumber      String
+  ifscCode           String
+  verificationStatus String    @default("Unverified") // Unverified | Verified | Rejected
+  isActive           Boolean   @default(true)
+  verifiedBy         String?
+  verifiedAt         DateTime?
+  rejectionReason    String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  farmer Farmer @relation(fields: [farmerId], references: [farmerCode])
+
+  @@index([farmerId])
+  @@index([farmerId, verificationStatus, isActive])
+}
+
+model InventoryMovement {
+  id        String   @id @default(uuid())
+  sku       String
+  type      String   // In | Out | Adjustment
+  quantity  Int
+  reason    String   @default("")
+  refId     String?
+  userName  String   @default("")
+  createdAt DateTime @default(now())
+  @@index([sku])
+}
+
+model SoilInput {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  kind        String   // Vermicompost | Biochar | VChar
+  name        String
+  stockKg     Float    @default(0)
+  unitCostPerKg Float  @default(0)
+  source      String   @default("")
+  batchNo     String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SoilInputSale {
+  id           String   @id @default(uuid())
+  soilInputId  String
+  quantityKg   Float
+  ratePerKg    Float
+  totalAmount  Float
+  buyer        String
+  channel      String   @default("Direct")
+  saleDate     String
+  createdAt    DateTime @default(now())
+}
+
+model ShgGroup {
+  id         String   @id @default(uuid())
+  code       String   @unique
+  name       String
+  village    String
+  leaderName String   @default("")
+  memberCount Int     @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model ShgMember {
+  id        String   @id @default(uuid())
+  shgId     String
+  farmerId  String?
+  name      String
+  phone     String   @default("")
+  role      String   @default("Member")
+  createdAt DateTime @default(now())
+  @@index([shgId])
+}
+
+model BilonaBatch {
+  id                String   @id @default(uuid())
+  batchCode         String   @unique
+  date              String
+  milkLitres        Float
+  gheeKg            Float    @default(0)
+  method            String   @default("Bilona")
+  status            String   @default("In Progress")
+  processingBatchId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model TraceabilityEvent {
+  id         String   @id @default(uuid())
+  batchCode  String
+  stage      String   // Collection | Chilling | Processing | Bilona | Packing | Sale
+  actor      String   @default("")
+  details    String   @default("")
+  prevHash   String   @default("")
+  hash       String
+  recordedAt DateTime @default(now())
+  @@index([batchCode])
+}
+
+model WhatsappOrder {
+  id           String   @id @default(uuid())
+  orderRef     String   @unique
+  customerName String
+  phone        String
+  product      String
+  quantity     Int
+  channel      String   @default("WhatsApp")
+  status       String   @default("Received")
+  salesOrderId String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model GausevaRecord {
+  id             String   @id @default(uuid())
+  cattleTag      String
+  eventType      String   // Checkup | Vaccination | Feed | Shelter | Retirement
+  eventDate      String
+  notes          String   @default("")
+  veterinarian   String   @default("")
+  createdAt      DateTime @default(now())
+  @@index([cattleTag])
+}
+
+model SyncOperation {
+  id             String    @id @default(uuid())
+  operationId    String    @unique
+  userId         String
+  entity         String
+  payloadJson    String
+  status         String    @default("Queued") // Queued | Acked | Conflict | Failed
+  serverRecordId String?
+  error          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+// ---- R2 addition (2026-12-20): farmer self-registration + consent ----
+// A public registration request. Approval (by an admin) creates the Farmer
+// and optionally links an existing User via farmerCode; no login
+// credentials are created here. phone is @unique per registration: a
+// rejected applicant must ask an admin to re-open the request before
+// re-registering with the same phone (see docs/FARMER_REGISTRATION.md).
+model FarmerRegistration {
+  id              String    @id @default(uuid())
+  name            String
+  phone           String    @unique
+  village         String
+  cattleCount     Int       @default(0)
+  consentText     String
+  consentVersion  String
+  consentedAt     DateTime
+  status          String    @default("Pending") // Pending | Approved | Rejected
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  rejectionReason String?
+  farmerCode      String?
+  linkedUserId    String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status])
+}
+
+// ---- D6 (2026-12-21): farmer portal-access requests ----
+// An EXISTING farmer asks for a portal login (farmerCode + phone prove
+// identity; the request supplies the email the login will use). Approval
+// creates (or links) a Farmer-role User with the farmerCode; NO password
+// is created here — the farmer sets it via the existing password-reset
+// flow (see docs/PORTAL_ACCESS.md). A farmer may have at most one Pending
+// request at a time (partial unique index in migration 0004, plus an
+// app-level check); after a rejection they may request again. This is
+// NOT a second farmer registry: no Farmer row is created here — the
+// farmer must already exist (see FarmerRegistration for enrolment).
+model PortalAccessRequest {
+  id              String    @id @default(uuid())
+  farmerCode      String
+  farmerName      String
+  phone           String
+  email           String
+  consentText     String
+  consentVersion  String
+  consentedAt     DateTime
+  status          String    @default("Pending") // Pending | Approved | Rejected
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  rejectionReason String?
+  linkedUserId    String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status])
+  @@index([farmerCode])
+}
