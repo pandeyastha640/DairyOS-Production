@@ -1,0 +1,2 @@
+# Prisma Migrate lock file — SQLite provider for local/dev.
+provider = "sqlite"
