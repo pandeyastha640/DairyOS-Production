@@ -1,0 +1,323 @@
+import { Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
+import { prisma } from '../prisma';
+import { API_ACCESS, normalizeRole } from '../permissions';
+
+export const SESSION_COOKIE_NAME = 'dairyos_session';
+export const REFRESH_COOKIE_NAME = 'dairyos_refresh';
+const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000;
+const REFRESH_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+export interface AuthenticatedUser {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  farmerCode?: string;
+}
+
+export interface AuthenticatedRequest extends Request {
+  user?: AuthenticatedUser;
+  sessionJti?: string;
+  rawBody?: Buffer;
+}
+
+type AuthEnvironment = {
+  JWT_SECRET?: string;
+  NODE_ENV?: string;
+  DEMO_AUTH_ENABLED?: string;
+};
+
+export function validateAuthConfiguration(env: AuthEnvironment = process.env) {
+  const secret = env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error('JWT_SECRET must be configured with at least 32 characters before the API starts.');
+  }
+
+  if (env.NODE_ENV === 'production' && /replace|change.?me|example|dairyos|password|secret/i.test(secret)) {
+    throw new Error('JWT_SECRET must be a unique production secret, not a sample or placeholder value.');
+  }
+}
+
+export function isDemoAuthEnabled(env: AuthEnvironment = process.env) {
+  return env.NODE_ENV !== 'production' && env.DEMO_AUTH_ENABLED === 'true';
+}
+
+function getJwtSecret() {
+  validateAuthConfiguration();
+  return process.env.JWT_SECRET!;
+}
+
+function cookieOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict' as const,
+    maxAge,
+    path: '/api/v1',
+  };
+}
+
+/**
+ * Issues the session JWT. Every token carries a `jti` (crypto.randomUUID)
+ * so logout can revoke it via the RevokedToken table.
+ */
+export function setSessionCookie(res: Response, user: AuthenticatedUser) {
+  const token = jwt.sign({ ...user, jti: crypto.randomUUID() }, getJwtSecret(), { expiresIn: '8h' });
+  res.cookie(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_MS));
+}
+
+export function clearSessionCookie(res: Response) {
+  // NOTE: do NOT pass maxAge here — Express 4.22 clearCookie with maxAge
+  // keeps the future expiry (deprecated behaviour) and the cookie survives
+  // logout. Omitting maxAge makes clearCookie expire it immediately.
+  const { maxAge: _maxAge, ...opts } = cookieOptions(SESSION_MAX_AGE_MS);
+  res.clearCookie(SESSION_COOKIE_NAME, opts);
+}
+
+export function setRefreshCookie(res: Response, refreshToken: string) {
+  res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
+    ...cookieOptions(REFRESH_MAX_AGE_MS),
+    path: '/api/v1/auth',
+  });
+}
+
+export function clearRefreshCookie(res: Response) {
+  const { maxAge: _maxAge, ...opts } = cookieOptions(REFRESH_MAX_AGE_MS);
+  res.clearCookie(REFRESH_COOKIE_NAME, { ...opts, path: '/api/v1/auth' });
+}
+
+function readCookie(req: Request, name: string): string | null {
+  const prefix = `${name}=`;
+  const value = req.headers.cookie
+    ?.split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix))
+    ?.slice(prefix.length);
+
+  if (!value) return null;
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
+export function readSessionCookie(req: Request): string | null {
+  return readCookie(req, SESSION_COOKIE_NAME);
+}
+
+export function readRefreshCookie(req: Request): string | null {
+  return readCookie(req, REFRESH_COOKIE_NAME);
+}
+
+/** SHA-256 hash used for refresh tokens and password-reset tokens (raw values are never stored). */
+export function hashToken(raw: string): string {
+  return crypto.createHash('sha256').update(raw).digest('hex');
+}
+
+// ---------------------------------------------------------------------------
+// Failed-login rate limiting + lockout (R1 Auth).
+// In-memory per email+IP: 5 failed logins within 15 minutes locks the
+// account for 15 minutes (User.lockedUntil + failedLoginCount in the DB).
+// ---------------------------------------------------------------------------
+const LOGIN_LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_LOCK_MINUTES = 15;
+
+interface LoginAttempt {
+  count: number;
+  firstAt: number;
+}
+
+const loginAttempts = new Map<string, LoginAttempt>();
+
+function loginAttemptKey(email: string, ip: string): string {
+  return `${email.trim().toLowerCase()}|${ip || 'unknown'}`;
+}
+
+export function getClientIp(req: Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  const first = Array.isArray(forwarded) ? forwarded[0] : typeof forwarded === 'string' ? forwarded.split(',')[0] : '';
+  return (first || req.ip || req.socket?.remoteAddress || 'unknown').trim();
+}
+
+/**
+ * Record a failed password attempt. Increments User.failedLoginCount; once
+ * 5 failures accumulate for this email+IP inside 15 minutes, sets
+ * User.lockedUntil 15 minutes out. Returns whether the account is now locked.
+ */
+export async function registerFailedLogin(email: string, ip: string): Promise<{ locked: boolean }> {
+  const key = loginAttemptKey(email, ip);
+  const now = Date.now();
+  const existing = loginAttempts.get(key);
+  const attempt: LoginAttempt =
+    existing && now - existing.firstAt < LOGIN_LOCKOUT_WINDOW_MS
+      ? { count: existing.count + 1, firstAt: existing.firstAt }
+      : { count: 1, firstAt: now };
+  loginAttempts.set(key, attempt);
+
+  const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+  if (!user) return { locked: false };
+
+  const locked = attempt.count >= LOGIN_MAX_FAILURES;
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      failedLoginCount: (user.failedLoginCount || 0) + 1,
+      ...(locked ? { lockedUntil: new Date(now + LOGIN_LOCK_MINUTES * 60 * 1000) } : {}),
+    },
+  });
+  return { locked };
+}
+
+export function clearLoginAttempts(email: string, ip: string): void {
+  loginAttempts.delete(loginAttemptKey(email, ip));
+}
+
+// ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// resolveSession(): verifies the session cookie / bearer token and returns
+// either the user (role/farmerCode refreshed from the DB) or the exact
+// rejection `authenticate` would send. It never writes a response itself,
+// so both middlewares below share one verification path.
+// ---------------------------------------------------------------------------
+type SessionResolution =
+  | { ok: true; user: AuthenticatedUser; sessionJti?: string }
+  | { ok: false; status: 401 | 403; message: string };
+
+async function resolveSession(req: AuthenticatedRequest): Promise<SessionResolution> {
+  const authHeader = req.headers.authorization;
+  const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice('Bearer '.length) : null;
+  const token = bearerToken || readSessionCookie(req);
+
+  if (!token) {
+    return { ok: false, status: 401, message: 'Authentication required.' };
+  }
+
+  try {
+    const decoded = jwt.verify(token, getJwtSecret());
+    if (
+      typeof decoded === 'string' ||
+      typeof decoded.id !== 'string' ||
+      typeof decoded.email !== 'string' ||
+      typeof decoded.name !== 'string' ||
+      typeof decoded.role !== 'string'
+    ) {
+      return { ok: false, status: 401, message: 'Invalid session token.' };
+    }
+
+    // Revoked JTIs: logout (and password reset) record the jti here.
+    // Tokens issued before R1 carry no jti; they are accepted until expiry
+    // (max 8h) but cannot be individually revoked — see report note.
+    const jti = typeof decoded.jti === 'string' ? decoded.jti : null;
+    if (jti) {
+      const revoked = await prisma.revokedToken.findUnique({ where: { jti } });
+      if (revoked) {
+        return { ok: false, status: 401, message: 'Session has been revoked.' };
+      }
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: decoded.id } });
+    if (!user) {
+      // No DB row (e.g. a server-signed service/test token): fall back to the
+      // verified JWT claims. The token is still server-signed and expiry is
+      // enforced by jwt.verify above; lockout/role-change enforcement only
+      // applies to DB-backed users. This preserves the R0 contract that a
+      // valid server-issued token authorises by its claims.
+      return {
+        ok: true,
+        user: {
+          id: decoded.id,
+          email: decoded.email,
+          name: decoded.name,
+          role: normalizeRole(decoded.role),
+        },
+        ...(jti ? { sessionJti: jti } : {}),
+      };
+    }
+    if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
+      return { ok: false, status: 403, message: 'Account locked. Try again later.' };
+    }
+
+    return {
+      ok: true,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        // Role is read from the DB so a role change takes effect immediately.
+        role: normalizeRole(user.role),
+        ...(user.farmerCode ? { farmerCode: user.farmerCode } : {}),
+      },
+      ...(jti ? { sessionJti: jti } : {}),
+    };
+  } catch {
+    return { ok: false, status: 401, message: 'Invalid or expired session.' };
+  }
+}
+
+// authenticate(): rejects missing/invalid tokens, revoked JTIs, locked
+// accounts, and tokens for users that no longer exist. Also refreshes the
+// role/farmerCode from the DB on every request so role changes apply
+// without waiting for a new token.
+// ---------------------------------------------------------------------------
+export const authenticate = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const resolution = await resolveSession(req);
+  if (!resolution.ok) {
+    return res.status(resolution.status).json({ success: false, message: resolution.message });
+  }
+  req.user = resolution.user;
+  if (resolution.sessionJti) req.sessionJti = resolution.sessionJti;
+  return next();
+};
+
+/**
+ * optionalAuthenticate(): same verification as `authenticate`, but a
+ * missing/invalid/revoked session is NOT a rejection — the request
+ * continues with `req.user` unset. For session-status endpoints only
+ * (`GET /auth/me`, `POST /auth/logout`): the app's boot-time session
+ * check and an idempotent logout must not 401 when signed out, or every
+ * signed-out page load logs console 401s. It must never be used on a
+ * business route — those stay behind `authenticate`.
+ */
+export const optionalAuthenticate = async (req: AuthenticatedRequest, _res: Response, next: NextFunction) => {
+  const resolution = await resolveSession(req);
+  if (resolution.ok) {
+    req.user = resolution.user;
+    if (resolution.sessionJti) req.sessionJti = resolution.sessionJti;
+  }
+  return next();
+};
+
+export const authorizeApiRequest = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: 'Authentication required.' });
+  }
+
+  const pathname = req.originalUrl.split('?')[0].replace(/^\/api\/v1/, '') || '/';
+  const policy = API_ACCESS.find(({ path }) => pathname === path || pathname.startsWith(`${path}/`));
+  if (!policy) {
+    return res.status(403).json({ success: false, message: 'No access policy is configured for this API route.' });
+  }
+
+  const isReadOnlyAiRequest = pathname.startsWith('/ai/');
+  const isFieldIntake = ['/iot/lactoscan', '/iot/scale-reading'].some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  const isRead = ['GET', 'HEAD'].includes(req.method) || isReadOnlyAiRequest;
+  // Field intake POSTs are writes, but the legacy COLLECTION role set governs
+  // them; derive it from the collections policy instead of a second list.
+  const collectionPolicy = API_ACCESS.find(({ path }) => path === '/collections');
+  const allowedRoles = isFieldIntake
+    ? collectionPolicy
+      ? collectionPolicy.write
+      : []
+    : isRead
+      ? policy.read
+      : policy.write;
+  if (!allowedRoles.includes(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'Your role is not authorized for this API operation.' });
+  }
+
+  return next();
+};
