@@ -1,0 +1,20 @@
+{
+  "name": "DairyOS Enterprise Dairy ERP",
+  "short_name": "DairyOS",
+  "start_url": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#faf8f5",
+  "theme_color": "#1b4332",
+  "description": "DairyOS browser-only demonstration using synthetic sample data. No real dairy records or payments.",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
