@@ -1,5 +1,5 @@
 import { Router, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { resolveContactNumber } from '../utils/contactNumber';
 import { calculateMilkRate, calculatePayable, loadPricingParams } from '../pricing';
 import { AuthenticatedRequest } from '../middleware/auth';
@@ -16,13 +16,13 @@ type SyncResult = {
 
 // R1: pricing comes from the ONE shared module (server/src/pricing.ts,
 // which re-exports src/services/pricing.ts). No local formula literals.
-async function priceCollection(q: number, f: number, s: number, t: number): Promise<{ rate: number; quality: string; payable: number }> {
-  const params = await loadPricingParams();
+async function priceCollection(tenantId: string, q: number, f: number, s: number, t: number): Promise<{ rate: number; quality: string; payable: number }> {
+  const params = await loadPricingParams(tenantId);
   const { ratePerLitre: rate, quality } = calculateMilkRate({ fat: f, snf: s, temperatureC: t }, params);
   return { rate, quality, payable: calculatePayable(q, rate) };
 }
 
-async function applyCollection(userId: string, payload: any): Promise<string> {
+async function applyCollection(db: any, tenantId: string, userId: string, payload: any): Promise<string> {
   const { farmerId, date, shift, centre, quantityLitres, fat, snf, temperatureC, testedBy, requestId, pricedFromCachedSettings, cachedPricingVersion } = payload || {};
   const q = Number(quantityLitres);
   const f = Number(fat);
@@ -40,19 +40,20 @@ async function applyCollection(userId: string, payload: any): Promise<string> {
     throw new Error('Collection date must use YYYY-MM-DD.');
   }
 
-  const farmer = await prisma.farmer.findUnique({ where: { farmerCode: farmerId } });
+  const farmer = await db.farmer.findFirst({ where: { farmerCode: farmerId } });
   if (!farmer) throw new Error('Farmer not found');
 
-  const { rate, quality, payable } = await priceCollection(q, f, s, t);
+  const { rate, quality, payable } = await priceCollection(tenantId, q, f, s, t);
   const now = new Date();
   const collectionCode = requestId
     ? `CC-01-${requestId}`
     : `CC-01-${now.getHours()}H-${Math.floor(100 + Math.random() * 900)}`;
   const period = collectionDate.slice(0, 7);
 
-  const collection = await prisma.$transaction(async (tx: any) => {
+  const collection = await db.$transaction(async (tx: any) => {
     const created = await tx.milkCollectionRecord.create({
       data: {
+        tenantId,
         collectionCode,
         farmerId: farmer.farmerCode,
         farmerName: farmer.name,
@@ -76,6 +77,7 @@ async function applyCollection(userId: string, payload: any): Promise<string> {
     if (payable > 0) {
       await tx.paymentTransaction.create({
         data: {
+          tenantId,
           transactionRef: `TXN-AUTO-${created.collectionCode}`,
           recipientName: `${farmer.name} (${farmer.farmerCode})`,
           partyType: 'Farmer',
@@ -93,6 +95,7 @@ async function applyCollection(userId: string, payload: any): Promise<string> {
     }
     await tx.auditLogEntry.create({
       data: {
+        tenantId,
         timestamp: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         userName: 'Offline Sync',
         userRole: 'Field Staff',
@@ -110,7 +113,7 @@ async function applyCollection(userId: string, payload: any): Promise<string> {
   return collection.id;
 }
 
-async function applyFarmer(payload: any): Promise<string> {
+async function applyFarmer(db: any, tenantId: string, payload: any): Promise<string> {
   const { name, village, contactNumber, phone, cattleCount, bankAccount, ifscCode } = payload || {};
   if (typeof name !== 'string' || !name.trim() || typeof village !== 'string' || !village.trim()) {
     throw new Error('Farmer name and village are required.');
@@ -128,16 +131,17 @@ async function applyFarmer(payload: any): Promise<string> {
     throw new Error('Cattle count must be a whole number from 0 to 500.');
   }
 
-  let nextCode = (await prisma.farmer.count()) + 1;
+  let nextCode = (await db.farmer.count()) + 1;
   let farmerCode = `FARM-${String(nextCode).padStart(3, '0')}`;
-  while (await prisma.farmer.findUnique({ where: { farmerCode } })) {
+  while (await db.farmer.findFirst({ where: { farmerCode } })) {
     nextCode += 1;
     farmerCode = `FARM-${String(nextCode).padStart(3, '0')}`;
   }
 
   try {
-    const farmer = await prisma.farmer.create({
+    const farmer = await db.farmer.create({
       data: {
+        tenantId,
         farmerCode,
         name: name.trim(),
         village: village.trim(),
@@ -167,6 +171,8 @@ async function applyFarmer(payload: any): Promise<string> {
 // Failed with the error message. Queue entries are removed client-side
 // ONLY on Ack; Conflicts stay visible for the user to resolve.
 syncRouter.post('/queue', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const operations = (req.body as any)?.operations;
     if (!Array.isArray(operations) || operations.length === 0) {
@@ -193,7 +199,7 @@ syncRouter.post('/queue', async (req: AuthenticatedRequest, res: Response) => {
       }
 
       // Replay guard: already-Acked ops return their ack, nothing is re-applied.
-      const existing = await prisma.syncOperation.findUnique({ where: { operationId } });
+      const existing = await db.syncOperation.findFirst({ where: { operationId } });
       if (existing && existing.status === 'Acked') {
         results.push({
           operationId,
@@ -207,12 +213,13 @@ syncRouter.post('/queue', async (req: AuthenticatedRequest, res: Response) => {
       // Persist the op (Queued) before applying, so a crash mid-apply
       // leaves a durable record instead of a silent loss.
       const record = existing
-        ? await prisma.syncOperation.update({
-            where: { operationId },
+        ? await db.syncOperation.update({
+            where: { id: existing.id },
             data: { userId: req.user!.id, entity, payloadJson: JSON.stringify(payload ?? {}), status: 'Queued', error: null, serverRecordId: null },
           })
-        : await prisma.syncOperation.create({
+        : await db.syncOperation.create({
             data: {
+              tenantId,
               operationId,
               userId: req.user!.id,
               entity,
@@ -224,37 +231,37 @@ syncRouter.post('/queue', async (req: AuthenticatedRequest, res: Response) => {
       try {
         let serverRecordId: string;
         if (entity === 'collection') {
-          serverRecordId = await applyCollection(req.user!.id, payload);
+          serverRecordId = await applyCollection(db, tenantId, req.user!.id, payload);
         } else if (entity === 'farmer') {
-          serverRecordId = await applyFarmer(payload);
+          serverRecordId = await applyFarmer(db, tenantId, payload);
         } else {
-          await prisma.syncOperation.update({
+          await db.syncOperation.update({
             where: { id: record.id },
             data: { status: 'Conflict', error: 'unsupported entity' },
           });
           results.push({ operationId, status: 'Conflict', error: 'unsupported entity' });
           continue;
         }
-        await prisma.syncOperation.update({
+        await db.syncOperation.update({
           where: { id: record.id },
           data: { status: 'Acked', serverRecordId, error: null },
         });
         results.push({ operationId, status: 'Acked', serverRecordId });
       } catch (error: any) {
         if (error?.status === 'Conflict') {
-          await prisma.syncOperation.update({
+          await db.syncOperation.update({
             where: { id: record.id },
             data: { status: 'Conflict', error: error.message },
           });
           results.push({ operationId, status: 'Conflict', error: error.message });
         } else if (error?.code === 'P2002') {
-          await prisma.syncOperation.update({
+          await db.syncOperation.update({
             where: { id: record.id },
             data: { status: 'Conflict', error: 'A record with this identifier already exists.' },
           });
           results.push({ operationId, status: 'Conflict', error: 'A record with this identifier already exists.' });
         } else {
-          await prisma.syncOperation.update({
+          await db.syncOperation.update({
             where: { id: record.id },
             data: { status: 'Failed', error: error?.message || 'Failed to apply operation.' },
           });
@@ -265,6 +272,9 @@ syncRouter.post('/queue', async (req: AuthenticatedRequest, res: Response) => {
 
     return res.json({ success: true, results });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('sync error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -272,8 +282,9 @@ syncRouter.post('/queue', async (req: AuthenticatedRequest, res: Response) => {
 
 // GET /api/v1/sync/status — queued/acked/conflict counts for this user.
 syncRouter.get('/status', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const ops = await prisma.syncOperation.findMany({
+    const ops = await db.syncOperation.findMany({
       where: { userId: req.user!.id },
       select: { status: true },
     });
@@ -286,6 +297,9 @@ syncRouter.get('/status', async (req: AuthenticatedRequest, res: Response) => {
     }
     return res.json({ success: true, data: { ...counts, total: ops.length } });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('sync error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
