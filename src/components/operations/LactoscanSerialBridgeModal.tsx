@@ -291,18 +291,18 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
     >
       <div className="space-y-4">
         {/* Device Status Ribbon */}
-        <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="bg-[#241710] border border-[#6b4e33] rounded-lg p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5">
               <span className={`w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-forest-600' : 'bg-amber-400'}`} />
-              <span className="font-semibold text-[#f0f6fc]">{isConnected ? 'Physical analyzer connected' : 'Analyzer simulator'}</span>
+              <span className="font-semibold text-[#fdf6ec]">{isConnected ? 'Physical analyzer connected' : 'Analyzer simulator'}</span>
             </div>
-            <span className="text-[#8b949e]">|</span>
+            <span className="text-[#c9a97e]">|</span>
             <div className="flex items-center gap-1.5 font-mono text-gold-500">
               <Activity className="w-3.5 h-3.5" />
               <span>{isConnected ? `RS232: ${serialBaudRate}-8N1` : 'RS232: simulated'}</span>
             </div>
-            <span className="text-[#8b949e]">|</span>
+            <span className="text-[#c9a97e]">|</span>
             <div className="flex items-center gap-1.5 font-mono text-sky-400">
               <Scale className="w-3.5 h-3.5" />
               <span>Load Cell: {isConnected ? 'connected' : 'simulated'}</span>
@@ -314,7 +314,7 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
               <button
                 onClick={handleConnectPhysicalPort}
                 disabled={IS_STATIC_DEMO_MODE}
-                className="px-2.5 py-1 bg-[#21262d] hover:bg-[#30363d] text-[#58a6ff] border border-[#30363d] rounded text-[11px] font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                className="px-2.5 py-1 bg-[#3a2a1e] hover:bg-[#3a2a1e] text-[#58a6ff] border border-[#6b4e33] rounded text-[11px] font-medium flex items-center gap-1 cursor-pointer transition-colors"
                 title="Connect physical USB-Serial device via browser"
               >
                 <Radio className="w-3 h-3" />
@@ -328,15 +328,15 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
         </div>
 
         {/* Farmer & Station Meta Selection */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-[#161b22] p-3 rounded-lg border border-[#30363d]">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-[#2e1f14] p-3 rounded-lg border border-[#6b4e33]">
           <div className="md:col-span-1">
-            <label className="block text-xs font-medium text-[#8b949e] mb-1">
+            <label className="block text-xs font-medium text-[#c9a97e] mb-1">
               Supplier / Farmer RFID Scan
             </label>
             <select
               value={selectedFarmerId}
               onChange={(e) => setSelectedFarmerId(e.target.value)}
-              className="w-full bg-[#0d1117] border border-[#30363d] rounded-lg px-2.5 py-1.5 text-xs text-[#f0f6fc] outline-none focus:border-[#58a6ff]"
+              className="w-full bg-[#241710] border border-[#6b4e33] rounded-lg px-2.5 py-1.5 text-xs text-[#fdf6ec] outline-none focus:border-[#58a6ff]"
             >
               {farmers.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -347,11 +347,11 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#8b949e] mb-1">Intake Shift</label>
+            <label className="block text-xs font-medium text-[#c9a97e] mb-1">Intake Shift</label>
             <select
               value={shift}
               onChange={(e) => setShift(e.target.value as any)}
-              className="w-full bg-[#0d1117] border border-[#30363d] rounded-lg px-2.5 py-1.5 text-xs text-[#f0f6fc] outline-none focus:border-[#58a6ff]"
+              className="w-full bg-[#241710] border border-[#6b4e33] rounded-lg px-2.5 py-1.5 text-xs text-[#fdf6ec] outline-none focus:border-[#58a6ff]"
             >
               <option value="Morning">Morning Shift (05:00 - 08:30)</option>
               <option value="Evening">Evening Shift (16:00 - 19:30)</option>
@@ -359,11 +359,11 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#8b949e] mb-1">Collection Centre</label>
+            <label className="block text-xs font-medium text-[#c9a97e] mb-1">Collection Centre</label>
             <select
               value={centre}
               onChange={(e) => setCentre(e.target.value)}
-              className="w-full bg-[#0d1117] border border-[#30363d] rounded-lg px-2.5 py-1.5 text-xs text-[#f0f6fc] outline-none focus:border-[#58a6ff]"
+              className="w-full bg-[#241710] border border-[#6b4e33] rounded-lg px-2.5 py-1.5 text-xs text-[#fdf6ec] outline-none focus:border-[#58a6ff]"
             >
               <option value="Anand Collection Centre">Anand Collection Centre</option>
               <option value="Borsad Bulk Chilling Unit">Borsad Bulk Chilling Unit</option>
@@ -373,13 +373,13 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
         </div>
 
         {/* Simulation / Hardware Packet Presets */}
-        <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-3">
+        <div className="bg-[#2e1f14] border border-[#6b4e33] rounded-lg p-3">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-[#f0f6fc] flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-[#fdf6ec] flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-amber-400" />
               <span>Simulated Hardware Telemetry Injector</span>
             </span>
-              <span className="text-[11px] text-[#8b949e]">Sample values only; no hardware packet is sent</span>
+              <span className="text-[11px] text-[#c9a97e]">Sample values only; no hardware packet is sent</span>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -388,12 +388,12 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
                 key={idx}
                 type="button"
                 onClick={() => handleApplyPreset(p)}
-                className="text-left p-2 rounded border border-[#30363d] bg-[#0d1117] hover:border-[#58a6ff] hover:bg-[#1f2937]/50 transition-all text-xs cursor-pointer group"
+                className="text-left p-2 rounded border border-[#6b4e33] bg-[#241710] hover:border-[#58a6ff] hover:bg-[#3a2a1e]/50 transition-all text-xs cursor-pointer group"
               >
-                <div className="font-semibold text-[#f0f6fc] group-hover:text-[#58a6ff] truncate">
+                <div className="font-semibold text-[#fdf6ec] group-hover:text-[#58a6ff] truncate">
                   {p.name}
                 </div>
-                <div className="font-mono text-[11px] text-[#8b949e] mt-1">
+                <div className="font-mono text-[11px] text-[#c9a97e] mt-1">
                   {p.fat}% Fat | {p.snf}% SNF | {p.weightKg}kg
                 </div>
               </button>
@@ -404,8 +404,8 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
         {/* Live Hardware Telemetry Displays */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {/* Gross Weight */}
-          <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3 text-center">
-            <div className="text-[11px] text-[#8b949e] font-sans flex items-center justify-center gap-1">
+          <div className="bg-[#241710] border border-[#6b4e33] rounded-lg p-3 text-center">
+            <div className="text-[11px] text-[#c9a97e] font-sans flex items-center justify-center gap-1">
               <Scale className="w-3 h-3 text-sky-400" /> Gross Wt (Kg)
             </div>
             <input
@@ -413,23 +413,23 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
               step="0.05"
               value={grossWeightKg}
               onChange={(e) => setGrossWeightKg(parseFloat(e.target.value) || 0)}
-              className="text-lg font-bold font-mono text-[#f0f6fc] bg-transparent text-center w-full outline-none mt-1 border-b border-transparent focus:border-[#58a6ff]"
+              className="text-lg font-bold font-mono text-[#fdf6ec] bg-transparent text-center w-full outline-none mt-1 border-b border-transparent focus:border-[#58a6ff]"
             />
-            <div className="text-[10px] text-[#8b949e] font-mono mt-0.5">
+            <div className="text-[10px] text-[#c9a97e] font-mono mt-0.5">
               Tare: {tareWeightKg.toFixed(2)}kg
             </div>
             <div className="flex items-center justify-center gap-1 mt-1.5">
               <button
                 type="button"
                 onClick={handleTareScale}
-                className="px-1.5 py-0.5 bg-[#21262d] text-[10px] text-sky-300 rounded hover:bg-[#30363d]"
+                className="px-1.5 py-0.5 bg-[#3a2a1e] text-[10px] text-sky-300 rounded hover:bg-[#3a2a1e]"
               >
                 TARE
               </button>
               <button
                 type="button"
                 onClick={handleResetTare}
-                className="px-1.5 py-0.5 bg-[#21262d] text-[10px] text-[#8b949e] rounded hover:bg-[#30363d]"
+                className="px-1.5 py-0.5 bg-[#3a2a1e] text-[10px] text-[#c9a97e] rounded hover:bg-[#3a2a1e]"
               >
                 ZERO
               </button>
@@ -437,8 +437,8 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
           </div>
 
           {/* Fat % */}
-          <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3 text-center">
-            <div className="text-[11px] text-[#8b949e] font-sans">Fat % (Ultrasonic)</div>
+          <div className="bg-[#241710] border border-[#6b4e33] rounded-lg p-3 text-center">
+            <div className="text-[11px] text-[#c9a97e] font-sans">Fat % (Ultrasonic)</div>
             <input
               type="number"
               step="0.05"
@@ -446,12 +446,12 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
               onChange={(e) => setFat(parseFloat(e.target.value) || 0)}
               className="text-lg font-bold font-mono text-amber-400 bg-transparent text-center w-full outline-none mt-1 border-b border-transparent focus:border-[#58a6ff]"
             />
-            <div className="text-[10px] text-[#8b949e] font-mono mt-0.5">Min: 3.20%</div>
+            <div className="text-[10px] text-[#c9a97e] font-mono mt-0.5">Min: 3.20%</div>
           </div>
 
           {/* SNF % */}
-          <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3 text-center">
-            <div className="text-[11px] text-[#8b949e] font-sans">SNF % (Solids)</div>
+          <div className="bg-[#241710] border border-[#6b4e33] rounded-lg p-3 text-center">
+            <div className="text-[11px] text-[#c9a97e] font-sans">SNF % (Solids)</div>
             <input
               type="number"
               step="0.05"
@@ -459,12 +459,12 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
               onChange={(e) => setSnf(parseFloat(e.target.value) || 0)}
               className="text-lg font-bold font-mono text-gold-500 bg-transparent text-center w-full outline-none mt-1 border-b border-transparent focus:border-[#58a6ff]"
             />
-            <div className="text-[10px] text-[#8b949e] font-mono mt-0.5">Min: 7.80%</div>
+            <div className="text-[10px] text-[#c9a97e] font-mono mt-0.5">Min: 7.80%</div>
           </div>
 
           {/* CLR / Lactometer */}
-          <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3 text-center">
-            <div className="text-[11px] text-[#8b949e] font-sans">CLR / Density</div>
+          <div className="bg-[#241710] border border-[#6b4e33] rounded-lg p-3 text-center">
+            <div className="text-[11px] text-[#c9a97e] font-sans">CLR / Density</div>
             <input
               type="number"
               step="0.1"
@@ -472,39 +472,39 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
               onChange={(e) => setClr(parseFloat(e.target.value) || 0)}
               className="text-lg font-bold font-mono text-sky-400 bg-transparent text-center w-full outline-none mt-1 border-b border-transparent focus:border-[#58a6ff]"
             />
-            <div className="text-[10px] text-[#8b949e] font-mono mt-0.5">Std: 28.0 - 30.0</div>
+            <div className="text-[10px] text-[#c9a97e] font-mono mt-0.5">Std: 28.0 - 30.0</div>
           </div>
 
           {/* Temperature */}
-          <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3 text-center">
-            <div className="text-[11px] text-[#8b949e] font-sans">Temperature (°C)</div>
+          <div className="bg-[#241710] border border-[#6b4e33] rounded-lg p-3 text-center">
+            <div className="text-[11px] text-[#c9a97e] font-sans">Temperature (°C)</div>
             <input
               type="number"
               step="0.1"
               value={temperatureC}
               onChange={(e) => setTemperatureC(parseFloat(e.target.value) || 0)}
               className={`text-lg font-bold font-mono bg-transparent text-center w-full outline-none mt-1 border-b border-transparent focus:border-[#58a6ff] ${
-                temperatureC > 20 ? 'text-amber-400' : 'text-[#f0f6fc]'
+                temperatureC > 20 ? 'text-amber-400' : 'text-[#fdf6ec]'
               }`}
             />
-            <div className="text-[10px] text-[#8b949e] font-mono mt-0.5">Target: ≤ 8.0°C</div>
+            <div className="text-[10px] text-[#c9a97e] font-mono mt-0.5">Target: ≤ 8.0°C</div>
           </div>
         </div>
 
         {/* Calculated Volume & 2-Axis Pricing Ledger */}
-        <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+        <div className="bg-[#2e1f14] border border-[#6b4e33] rounded-lg p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
           <div>
-            <div className="text-[11px] text-[#8b949e]">Computed Net Volume</div>
-            <div className="text-base font-bold font-mono text-[#f0f6fc] mt-1">
+            <div className="text-[11px] text-[#c9a97e]">Computed Net Volume</div>
+            <div className="text-base font-bold font-mono text-[#fdf6ec] mt-1">
               {calculatedLitres} Litres
             </div>
-            <div className="text-[10px] text-[#8b949e] mt-0.5 font-mono">
+            <div className="text-[10px] text-[#c9a97e] mt-0.5 font-mono">
               Net: {netWeightKg}kg / 1.030 sp.gr.
             </div>
           </div>
 
           <div>
-            <div className="text-[11px] text-[#8b949e]">Quality Assessment</div>
+            <div className="text-[11px] text-[#c9a97e]">Quality Assessment</div>
             <div className="mt-1">
               {quality === 'PASS' && (
                 <span className="px-2 py-0.5 rounded bg-forest-950/80 border border-forest-600/50 text-gold-500 font-bold inline-flex items-center gap-1">
@@ -525,23 +525,23 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
                 </span>
               )}
             </div>
-            <div className="text-[10px] text-[#8b949e] mt-0.5 font-mono">
+            <div className="text-[10px] text-[#c9a97e] mt-0.5 font-mono">
               {isFail ? 'Violates min solids' : IS_STATIC_DEMO_MODE ? 'Sample thresholds passed' : 'Quality thresholds passed'}
             </div>
           </div>
 
           <div>
-            <div className="text-[11px] text-[#8b949e]">Computed 2-Axis Rate</div>
-            <div className="text-base font-bold font-mono text-[#f0f6fc] mt-1">
+            <div className="text-[11px] text-[#c9a97e]">Computed 2-Axis Rate</div>
+            <div className="text-base font-bold font-mono text-[#fdf6ec] mt-1">
               {isFail ? '₹0.00 / L' : `₹${computedRate.toFixed(2)} / L`}
             </div>
-            <div className="text-[10px] text-[#8b949e] mt-0.5 font-mono">
+            <div className="text-[10px] text-[#c9a97e] mt-0.5 font-mono">
               Base: ₹34.50 + Solids Δ
             </div>
           </div>
 
-          <div className="bg-[#0d1117] p-2 rounded border border-[#30363d] flex flex-col justify-center">
-            <div className="text-[11px] text-[#8b949e]">Instant Farmer Payable</div>
+          <div className="bg-[#241710] p-2 rounded border border-[#6b4e33] flex flex-col justify-center">
+            <div className="text-[11px] text-[#c9a97e]">Instant Farmer Payable</div>
             <div className="text-lg font-bold font-mono text-gold-500 mt-0.5">
               ₹{payableAmount.toLocaleString()}
             </div>
@@ -552,9 +552,9 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
         </div>
 
         {/* Live Serial Raw Datagram Terminal */}
-        <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3">
+        <div className="bg-[#241710] border border-[#6b4e33] rounded-lg p-3">
           <div className="flex items-center justify-between mb-1.5 text-xs">
-            <span className="font-mono text-[#8b949e] flex items-center gap-1.5">
+            <span className="font-mono text-[#c9a97e] flex items-center gap-1.5">
               <Terminal className="w-3.5 h-3.5 text-gold-500" />
               <span>RS232 Serial Port Packet Monitor (9600-8N1 ASCII)</span>
             </span>
@@ -594,11 +594,11 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
         )}
 
         {/* Modal Actions */}
-        <div className="flex items-center justify-between pt-2 border-t border-[#30363d]">
+        <div className="flex items-center justify-between pt-2 border-t border-[#6b4e33]">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs text-[#8b949e] hover:text-[#f0f6fc] transition-colors"
+            className="px-4 py-2 text-xs text-[#c9a97e] hover:text-[#fdf6ec] transition-colors"
           >
             Close
           </button>
