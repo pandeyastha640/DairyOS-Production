@@ -104,12 +104,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   })).filter((grp) => grp.items.length > 0);
   return (
     <aside
-      className={`fixed top-0 bottom-0 left-0 z-30 flex flex-col bg-[#fffdf8] border-r border-[#e5d9c3] transition-all duration-300 select-none shadow-[2px_0_12px_rgba(74,46,27,0.06)] ${
+      className={`fixed top-0 bottom-0 left-0 z-30 flex flex-col bg-[#fffdf8]/85 backdrop-blur-xl border-r border-[#e5d9c3] transition-all duration-300 select-none shadow-[2px_0_12px_rgba(74,46,27,0.06)] ${
         collapsed ? 'w-[72px]' : 'w-64'
       }`}
     >
       {/* Brand Header */}
-      <div className="h-16 flex items-center justify-between px-4 border-b border-[#ead9c2] shrink-0 bg-[#fffdf8]">
+      <div className="h-16 flex items-center justify-between px-4 border-b border-[#ead9c2] shrink-0 bg-white/40">
         {!collapsed ? (
           <div className="flex items-center gap-3 overflow-hidden">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#b4471f] via-[#8a3413] to-[#2e1f14] flex items-center justify-center text-white font-bold text-sm shadow-[0_4px_14px_rgba(27,67,50,0.35),inset_0_1px_2px_rgba(255,255,255,0.4)] shrink-0 transition-transform duration-300 hover:rotate-3 hover:scale-105">
@@ -205,7 +205,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Footer Info */}
       {!collapsed ? (
-        <div className="p-3.5 border-t border-[#ede8df] bg-[#faf8f4] text-xs text-stone-500">
+        <div className="p-3.5 border-t border-[#ede8df] bg-[#faf8f4]/60 text-xs text-stone-500">
           <div className="flex items-center justify-between font-mono text-[10px] mb-1">
             <span className="font-bold text-[#241710] flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-[#b4471f]" />
@@ -219,7 +219,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="truncate text-stone-400 text-[10px]">{import.meta.env.VITE_DEMO_MODE === 'true' ? 'Sample data · not live telemetry' : 'Mass Balance Reconciliation Nominal'}</div>
         </div>
       ) : (
-        <div className="p-2.5 border-t border-[#ede8df] flex justify-center bg-[#faf8f4]">
+        <div className="p-2.5 border-t border-[#ede8df] flex justify-center bg-[#faf8f4]/60">
           <span className="w-2 h-2 rounded-full bg-[#b4471f]" title="Operational Online" />
         </div>
       )}
