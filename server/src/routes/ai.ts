@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 
 export const aiRouter = Router();
 
@@ -31,11 +31,12 @@ async function callGeminiOrFallback(prompt: string, fallbackData: any): Promise<
 // POST /api/v1/ai/forecast-procurement
 // 72-Hour Predictive Milk Procurement Forecasting
 aiRouter.post('/forecast-procurement', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { forecastHorizonHours = 72, expectedTempCelsius = 34 } = req.body;
 
     // Pull recent procurement statistics
-    const collections = await prisma.milkCollectionRecord.findMany({
+    const collections = await db.milkCollectionRecord.findMany({
       take: 20,
       orderBy: { createdAt: 'desc' },
     });
@@ -91,6 +92,9 @@ aiRouter.post('/forecast-procurement', async (req: Request, res: Response) => {
     const result = await callGeminiOrFallback(prompt, fallback);
     return res.json({ success: true, data: result });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('ai error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -154,6 +158,9 @@ aiRouter.post('/optimize-feed', async (req: Request, res: Response) => {
     const result = await callGeminiOrFallback(prompt, fallback);
     return res.json({ success: true, data: result });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('ai error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -192,6 +199,9 @@ aiRouter.post('/analyze-anomalies', async (req: Request, res: Response) => {
     const result = await callGeminiOrFallback(prompt, fallback);
     return res.json({ success: true, data: result });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('ai error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
