@@ -10,10 +10,17 @@
  *   PROVISION_ADMIN_EMAIL=admin@example.com \
  *   PROVISION_ADMIN_NAME="Admin Name" \
  *   PROVISION_ADMIN_PASSWORD='<strong password>' \
- *   npm run provision:admin [-- --dry-run]
+ *   npm run provision:admin [-- --dry-run] [--tenant <slug>]
  *
  *   --dry-run   Validate everything and report exactly what would be
  *               created, without writing anything.
+ *   --tenant <slug>
+ *               Tenant the admin belongs to (default: `default`).
+ *               The tenant must already exist (migration 0006 inserts
+ *               the default tenant; other tenants come from onboarding).
+ *               The "first admin" rule is PER TENANT: an admin in
+ *               another tenant does not block provisioning here, and
+ *               the same email may be an admin in two tenants.
  *   --help      Print this usage text.
  *
  * Environment (never argv — credentials in argv leak into shell history
@@ -36,9 +43,12 @@
  *   - Anything else → refuse (ambiguous database).
  *
  * Other refusals (all exit non-zero, writing nothing):
- *   - An admin-role User already exists in the database (checked by
- *     role, not by email — this script provisions the FIRST admin only).
- *   - A User with the given email already exists.
+ *   - An admin-role User already exists in the TARGET TENANT (checked
+ *     by role, not by email — this script provisions the FIRST admin
+ *     of that tenant only; other tenants are unaffected).
+ *   - A User with the given email already exists IN THE TARGET TENANT
+ *     (the same email may be an admin in another tenant).
+ *   - The target tenant does not exist.
  *   - Missing or invalid env vars, weak password, database unreachable.
  *
  * The password is hashed with bcryptjs, 10 rounds — exactly as
@@ -70,10 +80,13 @@ Usage:
   PROVISION_ADMIN_EMAIL=admin@example.com \\
   PROVISION_ADMIN_NAME="Admin Name" \\
   PROVISION_ADMIN_PASSWORD='<strong password>' \\
-  npm run provision:admin [-- --dry-run]
+  npm run provision:admin [-- --dry-run] [--tenant <slug>]
 
   --dry-run   Validate everything and report exactly what would be
               created, without writing anything.
+  --tenant <slug>
+              Tenant the admin belongs to (default: default). The tenant
+              must already exist. The first-admin rule is per tenant.
   --help      Print this usage text.
 
 Required environment variables (never pass credentials as arguments):
@@ -90,8 +103,9 @@ Database rule:
   provisioned without confirmation. Any other DATABASE_URL is refused.
 
 Refusals (exit non-zero, nothing written): an admin-role user already
-exists; the email is already registered; missing/invalid env vars; weak
-password; database unreachable.
+exists in the target tenant; the email is already registered in the
+target tenant; the tenant does not exist; missing/invalid env vars;
+weak password; database unreachable.
 
 After a successful run, unset/remove PROVISION_ADMIN_* from the
 environment immediately. See docs/DEPLOYMENT.md §4.
@@ -136,11 +150,29 @@ async function main(): Promise<void> {
     console.log(USAGE);
     return;
   }
-  const unknown = args.filter((a) => a !== '--dry-run');
+  // --tenant takes a value; every other argument must be --dry-run.
+  let tenantSlug = 'default';
+  const rest: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--tenant') {
+      const value = args[i + 1];
+      if (!value || value.startsWith('--')) {
+        fail('--tenant needs a slug value.');
+      }
+      tenantSlug = value.trim().toLowerCase();
+      i++;
+      continue;
+    }
+    rest.push(args[i]);
+  }
+  const unknown = rest.filter((a) => a !== '--dry-run');
   if (unknown.length > 0) {
     fail(`Unknown argument(s): ${unknown.join(' ')}. See --help. Credentials are never accepted as arguments.`);
   }
-  const dryRun = args.includes('--dry-run');
+  const dryRun = rest.includes('--dry-run');
+  if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(tenantSlug)) {
+    fail(`--tenant slug "${tenantSlug}" is invalid: 2–63 lowercase letters, digits or hyphens, starting with a letter or digit.`);
+  }
 
   const email = (process.env.PROVISION_ADMIN_EMAIL || '').trim().toLowerCase();
   const name = (process.env.PROVISION_ADMIN_NAME || '').trim();
@@ -176,11 +208,32 @@ async function main(): Promise<void> {
       fail(`Database is unreachable (${err?.message || err}). Check DATABASE_URL and that the database is running.`);
     }
 
-    // First-admin-only: refuse if ANY admin-role user already exists.
+    // The target tenant must already exist (migration 0006 inserts the
+    // default tenant; other tenants come from onboarding). The Tenant
+    // registry is shared, so this read is unscoped by design.
+    let tenant;
+    try {
+      tenant = await prisma.tenant.findUnique({
+        where: { slug: tenantSlug },
+        select: { id: true, slug: true, legalName: true },
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2021' || /does not exist in the current database/i.test(err?.message || '')) {
+        fail('The database has no Tenant table yet — run `npx prisma migrate deploy` against this DATABASE_URL first, then retry.');
+      }
+      throw err;
+    }
+    if (!tenant) {
+      fail(`Tenant '${tenantSlug}' does not exist. Create it first (tenant onboarding), or use --tenant default on a migrated database.`);
+    }
+    const tenantId = tenant.id;
+
+    // First-admin-only PER TENANT: refuse if an admin-role user already
+    // exists in THIS tenant. An admin in another tenant is irrelevant.
     let existingAdmin;
     try {
       existingAdmin = await prisma.user.findFirst({
-        where: { role: { in: ADMIN_ROLE_ALIASES } },
+        where: { tenantId, role: { in: ADMIN_ROLE_ALIASES } },
         select: { id: true, email: true, role: true },
       });
     } catch (err: any) {
@@ -191,14 +244,14 @@ async function main(): Promise<void> {
     }
     if (existingAdmin) {
       fail(
-        `An admin-role user already exists (${existingAdmin.email}, role ${existingAdmin.role}). ` +
-          'This script provisions the FIRST admin only — create further admins through the application.',
+        `An admin-role user already exists in tenant '${tenantSlug}' (${existingAdmin.email}, role ${existingAdmin.role}). ` +
+          'This script provisions the FIRST admin of a tenant only — create further admins through the application.',
       );
     }
 
-    const existingEmail = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    const existingEmail = await prisma.user.findFirst({ where: { tenantId, email }, select: { id: true } });
     if (existingEmail) {
-      fail(`A user with email ${email} already exists. Choose a different PROVISION_ADMIN_EMAIL.`);
+      fail(`A user with email ${email} already exists in tenant '${tenantSlug}'. Choose a different PROVISION_ADMIN_EMAIL.`);
     }
 
     if (dryRun) {
@@ -206,6 +259,7 @@ async function main(): Promise<void> {
       console.log(`  email: ${email}`);
       console.log(`  name:  ${name}`);
       console.log(`  role:  ${ADMIN_ROLE}`);
+      console.log(`  tenant: ${tenantSlug} (${tenant.legalName})`);
       console.log(`  database: ${dbKind === 'postgres' ? 'Postgres (production)' : 'local SQLite'}`);
       console.log('Re-run without --dry-run to create this admin.');
       return;
@@ -215,13 +269,14 @@ async function main(): Promise<void> {
     // bcryptjs, 10 rounds.
     const passwordHash = await bcrypt.hash(password, 10);
     const created = await prisma.user.create({
-      data: { email, name, role: ADMIN_ROLE, passwordHash },
+      data: { tenantId, email, name, role: ADMIN_ROLE, passwordHash },
       select: { id: true, email: true, role: true },
     });
 
     console.log('First admin created:');
     console.log(`  email: ${created.email}`);
     console.log(`  role:  ${created.role}`);
+    console.log(`  tenant: ${tenantSlug}`);
     console.log(`  id:    ${created.id}`);
     console.log('Unset/remove PROVISION_ADMIN_EMAIL, PROVISION_ADMIN_NAME and PROVISION_ADMIN_PASSWORD from the environment now.');
   } finally {
