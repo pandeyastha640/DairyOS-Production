@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
-const baseUrl = process.env.DEMO_WEB_BASE_URL || 'http://127.0.0.1:4173/ERP_DAIRY/';
+const baseUrl = process.env.DEMO_WEB_BASE_URL || 'http://127.0.0.1:4173/DairyOS-Production/';
 const browser = await chromium.launch({
   headless: true,
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || '/usr/bin/chromium',
