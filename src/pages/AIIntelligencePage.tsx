@@ -140,7 +140,7 @@ export const AIIntelligencePage: React.FC = () => {
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cream-100 border border-[#ede8df] text-forest-900">
                     {ins.category} &bull; {ins.id}
                   </span>
-                  <span className="text-[11px] font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                  <span className="text-[11px] font-mono font-bold text-forest-800 bg-cream-100 border border-gold-200 px-2.5 py-0.5 rounded-full">
                     Confidence: {ins.confidence}%
                   </span>
                 </div>
@@ -176,7 +176,7 @@ export const AIIntelligencePage: React.FC = () => {
                 <span className="font-mono text-forest-900 bg-cream-100/70 border border-[#ede8df] px-2 py-0.5 rounded font-bold text-[10px]">
                   MODEL 01
                 </span>
-                <span className="text-[11px] text-emerald-800 font-mono font-bold">Confidence: 94%</span>
+                <span className="text-[11px] text-forest-800 font-mono font-bold">Confidence: 94%</span>
               </div>
               <h3 className="text-sm font-bold text-forest-950 font-sans">Farmer Procurement Forecast</h3>
               <p className="text-xs text-stone-500 mt-1 font-sans">
@@ -199,7 +199,7 @@ export const AIIntelligencePage: React.FC = () => {
                 <span className="font-mono text-forest-900 bg-cream-100/70 border border-[#ede8df] px-2 py-0.5 rounded font-bold text-[10px]">
                   MODEL 02
                 </span>
-                <span className="text-[11px] text-emerald-800 font-mono font-bold">Cost Optimized</span>
+                <span className="text-[11px] text-forest-800 font-mono font-bold">Cost Optimized</span>
               </div>
               <h3 className="text-sm font-bold text-forest-950 font-sans">Least-Cost Ration Balancer</h3>
               <p className="text-xs text-stone-500 mt-1 font-sans">
@@ -307,7 +307,7 @@ export const AIIntelligencePage: React.FC = () => {
                         {aiData.forecastDailyBreakdown.map((b: any, idx: number) => (
                           <tr key={idx} className="hover:bg-cream-50/60">
                             <td className="p-2.5 font-bold text-forest-950">{b.day}</td>
-                            <td className="p-2.5 text-emerald-800 font-semibold">{b.morningShiftLitres} L</td>
+                            <td className="p-2.5 text-forest-800 font-semibold">{b.morningShiftLitres} L</td>
                             <td className="p-2.5 text-forest-900 font-semibold">{b.eveningShiftLitres} L</td>
                             <td className="p-2.5">{b.avgFatPct}% / {b.avgSnfPct}%</td>
                             <td className="p-2.5 text-forest-900 font-bold">{b.confidencePct}%</td>
@@ -326,7 +326,7 @@ export const AIIntelligencePage: React.FC = () => {
                 <div className="grid grid-cols-2 gap-3 font-mono">
                   <div className="p-3.5 bg-white border border-[#ede8df] rounded-xl shadow-2xs">
                     <span className="text-[10px] text-stone-500 font-sans">Optimized Daily Cost</span>
-                    <div className="text-lg font-bold text-emerald-800 mt-1">
+                    <div className="text-lg font-bold text-forest-800 mt-1">
                       ₹{aiData.optimizedCostPerAnimalPerDay} / cow / day
                     </div>
                     <span className="text-[10px] text-stone-400">Baseline: ₹{aiData.currentCostPerAnimalPerDay}</span>
@@ -349,7 +349,7 @@ export const AIIntelligencePage: React.FC = () => {
             {activeModal === 'anomaly' && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between p-3 bg-cream-50/70 border border-[#ede8df] rounded-xl font-mono text-xs">
-                  <span>Risk Score: <strong className="text-emerald-800 font-bold">{aiData.anomalyScore}</strong></span>
+                  <span>Risk Score: <strong className="text-forest-800 font-bold">{aiData.anomalyScore}</strong></span>
                   <span>Integrity Index: <strong className="text-forest-900 font-bold">{aiData.overallIntegrityIndex}</strong></span>
                 </div>
 
@@ -361,7 +361,7 @@ export const AIIntelligencePage: React.FC = () => {
                         <span className="text-[10px] px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">{a.severity}</span>
                       </div>
                       <div className="text-stone-600 text-xs">{a.rootCauseProbability}</div>
-                      <div className="text-emerald-800 text-[11px] font-semibold mt-1">Action: {a.recommendedAction}</div>
+                      <div className="text-forest-800 text-[11px] font-semibold mt-1">Action: {a.recommendedAction}</div>
                     </div>
                   ))}
                 </div>
