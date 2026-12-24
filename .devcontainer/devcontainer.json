@@ -16,8 +16,8 @@
       "onAutoForward": "silent"
     }
   },
-  "postCreateCommand": "npm install && npx prisma db push --skip-generate && npx prisma generate && npm run seed",
-  "postStartCommand": "git pull origin main",
+  "postCreateCommand": "npm ci --legacy-peer-deps && npx prisma db push --skip-generate && npx prisma generate && SEED_DEMO_PASSWORD=\"ABCD123\" npm run seed",
+  "postStartCommand": "git pull origin main || true",
   "customizations": {
     "vscode": {
       "extensions": [
