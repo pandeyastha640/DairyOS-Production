@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const distRoot = resolve(projectRoot, 'dist');
-const basePath = '/ERP_DAIRY/';
+const basePath = '/DairyOS-Production/';
 const port = Number(process.env.PORT || 4173);
 const mime = {
   '.css': 'text/css; charset=utf-8',
