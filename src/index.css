@@ -1,26 +1,39 @@
 @import "tailwindcss";
 
 @theme {
-  --color-forest-900: #0d2818;
-  --color-forest-800: #1b4332;
-  --color-forest-700: #2d6a4f;
-  --color-forest-600: #40916c;
-  --color-forest-500: #52b788;
-  
-  --color-sage-50: #f5f9f6;
-  --color-sage-100: #e4f1e8;
-  --color-sage-200: #c8e4d2;
-  --color-sage-500: #74c69d;
-  
-  --color-cream-50: #fdfcfb;
-  --color-cream-100: #faf8f4;
-  --color-cream-200: #f3efe6;
-  --color-cream-300: #ede8df;
-  
+  /* Calf theme (2026-12-24): warm cream / brown / terracotta / gold,
+     matched to the calf mascot — cream fur, brown patches, red collar
+     (terracotta), gold bell. "forest" token names are kept so existing
+     classes keep working; their values are now warm, not green. */
+  --color-forest-50: #fbf6ec;
+  --color-forest-100: #f5ead6;
+  --color-forest-200: #eaddc2;
+  --color-forest-300: #d9c096;
+  --color-forest-400: #c09a63;
+  --color-forest-500: #b07d4a;
+  --color-forest-600: #b4471f;
+  --color-forest-700: #8a3413;
+  --color-forest-800: #4a2e1b;
+  --color-forest-900: #2e1f14;
+  --color-forest-950: #241710;
+
+  --color-sage-50: #fbf6ec;
+  --color-sage-100: #f6ebd8;
+  --color-sage-200: #eddcc0;
+  --color-sage-300: #dec79e;
+  --color-sage-500: #c89b6a;
+
+  --color-cream-50: #fffcf6;
+  --color-cream-100: #fdf6ec;
+  --color-cream-200: #f7ebd3;
+  --color-cream-300: #f0dfc0;
+
   --color-gold-50: #fcf9f0;
   --color-gold-100: #f6eed6;
+  --color-gold-200: #f0e2b8;
   --color-gold-500: #c59b27;
   --color-gold-600: #a47d1b;
+  --color-gold-700: #8a6a15;
 }
 
 @layer base {
@@ -31,8 +44,8 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #faf8f5;
-    color: #17231c;
+    background-color: #fdf6ec;
+    color: #3a2a1e;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -50,17 +63,17 @@
   border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 1.25rem;
   box-shadow: 
-    0 1px 3px 0 rgba(27, 67, 50, 0.02),
-    0 8px 24px -4px rgba(27, 67, 50, 0.04),
+    0 1px 3px 0 rgba(74, 46, 27, 0.02),
+    0 8px 24px -4px rgba(74, 46, 27, 0.04),
     inset 0 1px 1px 0 rgba(255, 255, 255, 0.95);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dairy-card:hover {
-  border-color: rgba(82, 183, 136, 0.35);
+  border-color: rgba(180, 71, 31, 0.35);
   box-shadow: 
-    0 4px 12px -2px rgba(27, 67, 50, 0.04),
-    0 16px 32px -4px rgba(27, 67, 50, 0.08),
+    0 4px 12px -2px rgba(74, 46, 27, 0.04),
+    0 16px 32px -4px rgba(74, 46, 27, 0.08),
     inset 0 1px 2px 0 rgba(255, 255, 255, 1);
 }
 
@@ -71,8 +84,8 @@
   border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 1.25rem;
   box-shadow: 
-    0 2px 8px -2px rgba(27, 67, 50, 0.03),
-    0 12px 24px -6px rgba(27, 67, 50, 0.04),
+    0 2px 8px -2px rgba(74, 46, 27, 0.03),
+    0 12px 24px -6px rgba(74, 46, 27, 0.04),
     inset 0 1px 1px 0 rgba(255, 255, 255, 0.9);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
@@ -80,11 +93,11 @@
 }
 
 .dairy-card-interactive:hover {
-  border-color: rgba(82, 183, 136, 0.5);
+  border-color: rgba(180, 71, 31, 0.5);
   transform: translateY(-3px) scale(1.002);
   box-shadow: 
-    0 8px 24px -4px rgba(27, 67, 50, 0.08),
-    0 20px 40px -8px rgba(27, 67, 50, 0.1),
+    0 8px 24px -4px rgba(74, 46, 27, 0.08),
+    0 20px 40px -8px rgba(74, 46, 27, 0.1),
     inset 0 1px 2px 0 rgba(255, 255, 255, 1);
 }
 
@@ -100,7 +113,7 @@
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.7);
   box-shadow: 
-    0 8px 32px 0 rgba(27, 67, 50, 0.04),
+    0 8px 32px 0 rgba(74, 46, 27, 0.04),
     inset 0 1px 1px 0 rgba(255, 255, 255, 0.9);
 }
 
@@ -110,8 +123,8 @@
   -webkit-backdrop-filter: blur(24px);
   border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow: 
-    0 12px 40px -4px rgba(27, 67, 50, 0.07),
-    0 2px 8px -1px rgba(27, 67, 50, 0.03),
+    0 12px 40px -4px rgba(74, 46, 27, 0.07),
+    0 2px 8px -1px rgba(74, 46, 27, 0.03),
     inset 0 1px 2px 0 rgba(255, 255, 255, 0.95);
 }
 
@@ -124,7 +137,7 @@
   border-radius: 1rem;
   box-shadow: 
     inset 0 2px 4px 0 rgba(255, 255, 255, 0.75),
-    0 4px 12px -2px rgba(27, 67, 50, 0.08);
+    0 4px 12px -2px rgba(74, 46, 27, 0.08);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -132,13 +145,13 @@
   transform: translateY(-2px) rotate(2deg) scale(1.05);
   box-shadow: 
     inset 0 2px 6px 0 rgba(255, 255, 255, 0.9),
-    0 8px 20px -2px rgba(27, 67, 50, 0.14);
+    0 8px 20px -2px rgba(74, 46, 27, 0.14);
 }
 
 .icon-3d-emerald {
-  background: linear-gradient(135deg, rgba(82, 183, 136, 0.28) 0%, rgba(27, 67, 50, 0.12) 100%);
-  border: 1px solid rgba(82, 183, 136, 0.4);
-  color: #1b4332;
+  background: linear-gradient(135deg, rgba(180, 71, 31, 0.16) 0%, rgba(197, 155, 39, 0.14) 100%);
+  border: 1px solid rgba(180, 71, 31, 0.35);
+  color: #8a3413;
 }
 
 .icon-3d-gold {
@@ -167,7 +180,8 @@
 
 /* Ambient glow blobs */
 .ambient-glow-green {
-  background: radial-gradient(circle, rgba(82, 183, 136, 0.18) 0%, rgba(82, 183, 136, 0) 70%);
+  /* warm gold glow (kept class name for compatibility) */
+  background: radial-gradient(circle, rgba(197, 155, 39, 0.20) 0%, rgba(197, 155, 39, 0) 70%);
 }
 
 .ambient-glow-gold {
@@ -183,28 +197,30 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(45, 106, 79, 0.2);
+  background: rgba(180, 71, 31, 0.2);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(27, 67, 50, 0.4);
+  background: rgba(74, 46, 27, 0.4);
 }
 
 
 
 /* DairyOS Enterprise: balanced-density foundation.
-   Keeps existing utility classes functional while reducing decorative chrome. */
+   Calf theme (2026-12-24): warm cream canvas, terracotta primary,
+   gold secondary. Keeps existing utility classes functional while
+   reducing decorative chrome. */
 :root {
-  --erp-primary: #163d2b;
-  --erp-action: #27835c;
-  --erp-canvas: #f5f7f6;
-  --erp-surface: #ffffff;
-  --erp-border: #d9e3dd;
-  --erp-radius: 12px;
-  --erp-focus: #27835c;
+  --erp-primary: #b4471f;
+  --erp-action: #b4471f;
+  --erp-canvas: #fdf6ec;
+  --erp-surface: rgba(255, 253, 248, 0.90);
+  --erp-border: #ead9c2;
+  --erp-radius: 14px;
+  --erp-focus: #b4471f;
 }
 html { color-scheme: light; }
-body { background-color: var(--erp-canvas); color: #172b20; }
+body { background-color: var(--erp-canvas); color: #3a2a1e; }
 button, input, select, textarea { font: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible,
 select:focus-visible, textarea:focus-visible, [role="button"]:focus-visible {
@@ -213,16 +229,16 @@ select:focus-visible, textarea:focus-visible, [role="button"]:focus-visible {
 }
 .dairy-card, .dairy-card-interactive, .glass-panel, .glass-panel-elevated {
   background: var(--erp-surface);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--erp-border);
   border-radius: var(--erp-radius);
-  box-shadow: 0 1px 3px rgba(22,61,43,.045);
+  box-shadow: 0 1px 3px rgba(74,46,27,.05);
 }
 .dairy-card:hover, .dairy-card-interactive:hover {
   transform: none;
-  border-color: #abc9b8;
-  box-shadow: 0 2px 8px rgba(22,61,43,.07);
+  border-color: #c9a227;
+  box-shadow: 0 2px 8px rgba(74,46,27,.08);
 }
 .icon-3d, .icon-3d:hover {
   transform: none;
@@ -241,15 +257,50 @@ button { touch-action: manipulation; }
 }
 
 /* ============================================================
-   🐄 DEMO-ONLY cow cursor (added 2026-12-20 for the show run).
-   A cute drawn cow face follows the mouse. To remove it, delete
-   this whole block — the app falls back to the normal cursor.
+   🐄 Calf cursor (2026-12-24) — the user's calf mascot as the
+   mouse pointer, 48x48 px PNG with transparent background
+   (public/calf-cursor.png, built from public/calf-cursor-source.jpg).
+   Hotspot 24 24 = centre of the calf. To remove it, delete this
+   whole block — the app falls back to the normal cursor.
    Custom cursors do NOT appear in screenshots; you see it live.
    ============================================================ */
 :root {
-  --cow-cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%3Cellipse%20cx%3D%2214%22%20cy%3D%2230%22%20rx%3D%229%22%20ry%3D%226%22%20fill%3D%22%23f5c6a5%22%20transform%3D%22rotate%28-25%2014%2030%29%22%2F%3E%0A%3Cellipse%20cx%3D%2250%22%20cy%3D%2230%22%20rx%3D%229%22%20ry%3D%226%22%20fill%3D%22%23f5c6a5%22%20transform%3D%22rotate%2825%2050%2030%29%22%2F%3E%0A%3Cpath%20d%3D%22M20%2012%20Q24%204%2030%2010%20Q26%2016%2020%2012Z%22%20fill%3D%22%23e8c890%22%2F%3E%0A%3Cpath%20d%3D%22M44%2012%20Q40%204%2034%2010%20Q38%2016%2044%2012Z%22%20fill%3D%22%23e8c890%22%2F%3E%0A%3Cellipse%20cx%3D%2232%22%20cy%3D%2234%22%20rx%3D%2222%22%20ry%3D%2220%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%231b4332%22%20stroke-width%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22M14%2026%20Q20%2016%2028%2022%20Q22%2030%2014%2026Z%22%20fill%3D%22%231b4332%22%2F%3E%0A%3Cpath%20d%3D%22M50%2042%20Q44%2050%2038%2046%20Q44%2038%2050%2042Z%22%20fill%3D%22%231b4332%22%2F%3E%0A%3Ccircle%20cx%3D%2224%22%20cy%3D%2230%22%20r%3D%223.5%22%20fill%3D%22%2317231c%22%2F%3E%0A%3Ccircle%20cx%3D%2240%22%20cy%3D%2230%22%20r%3D%223.5%22%20fill%3D%22%2317231c%22%2F%3E%0A%3Ccircle%20cx%3D%2225.2%22%20cy%3D%2228.8%22%20r%3D%221.2%22%20fill%3D%22%23ffffff%22%2F%3E%0A%3Ccircle%20cx%3D%2241.2%22%20cy%3D%2228.8%22%20r%3D%221.2%22%20fill%3D%22%23ffffff%22%2F%3E%0A%3Cellipse%20cx%3D%2232%22%20cy%3D%2246%22%20rx%3D%2212%22%20ry%3D%228%22%20fill%3D%22%23f9a8c0%22%2F%3E%0A%3Cellipse%20cx%3D%2227.5%22%20cy%3D%2246%22%20rx%3D%222.2%22%20ry%3D%223.2%22%20fill%3D%22%23c25b7a%22%2F%3E%0A%3Cellipse%20cx%3D%2236.5%22%20cy%3D%2246%22%20rx%3D%222.2%22%20ry%3D%223.2%22%20fill%3D%22%23c25b7a%22%2F%3E%0A%3C%2Fsvg%3E") 32 32, auto;
+  --calf-cursor: url("/calf-cursor.png") 24 24, auto;
 }
 html, body, a, button, input, select, textarea, label,
 [role="button"], .dairy-card-interactive {
-  cursor: var(--cow-cursor);
+  cursor: var(--calf-cursor);
 }
+
+/* ============================================================
+   🌄 Farm-scene background (2026-12-24) — the user's farm image
+   (public/farm-background.jpg: calf at the fence, grazing cows,
+   milk can, clay pot, morning sun) as the app backdrop.
+   A fixed full-viewport layer behind everything, washed with a
+   warm cream gradient so text stays readable, with a slight blur
+   so the scene reads soft, not busy. The two full-screen shells
+   (app root, login root) are made transparent so the scene shows
+   through; cards stay translucent (see --erp-surface above) so
+   the scene glows faintly behind content. Sidebar stays solid
+   white for nav readability. If the image ever fails to load,
+   the plain warm cream (html background) shows instead.
+   ============================================================ */
+html { background-color: #fdf6ec; }
+body { background-color: transparent; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(253, 246, 236, 0.78), rgba(253, 246, 236, 0.86)),
+    url("/farm-background.jpg") center 35% / cover no-repeat;
+  filter: blur(2px);
+  transform: scale(1.03);
+}
+/* Full-screen shells only: app root (App.tsx) and login root
+   (LoginScreen.tsx — the only min-h-screen bg-[#faf8f5] root with
+   flex-col). Small inputs/tables using bg-[#faf8f5] are untouched. */
+.min-h-screen.bg-\[\#f5f7f6\] { background-color: transparent; }
+.min-h-screen.bg-\[\#faf8f5\].flex-col { background-color: transparent; }
