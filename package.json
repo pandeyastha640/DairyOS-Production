@@ -7,7 +7,7 @@
     "node": ">=20.19.0 <21.0.0"
   },
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev": "vite --port=3000",
     "server": "tsx watch server/src/index.ts",
     "dev:all": "concurrently -n \"API,WEB\" -c \"blue,green\" \"npm run server\" \"npm run dev\"",
     "studio": "prisma studio --port 5555 --browser none",
@@ -37,8 +37,6 @@
     "test:static-demo": "tsx scripts/test_static_demo.ts",
     "launch:check": "tsx scripts/preflight_launch_check.ts"
   },
-
-
   "dependencies": {
     "@google/genai": "^2.4.0",
     "@prisma/client": "^6.19.3",
@@ -52,12 +50,11 @@
     "jsonwebtoken": "^9.0.3",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.546.0",
-    "mongodb": "^7.7.0",
+    "mongodb": "^7.10.1",
     "mongodb-memory-server": "^11.3.0",
     "motion": "^12.23.24",
     "react": "^19.0.1",
-    "react-dom": "^19.0.1",
-    "vite": "^8.3.0"
+    "react-dom": "^19.0.1"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -74,7 +71,8 @@
     "prisma": "^6.19.3",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
