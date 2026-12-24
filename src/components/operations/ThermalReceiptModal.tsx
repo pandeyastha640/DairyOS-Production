@@ -163,7 +163,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
             <button
               onClick={() => setPaperWidth('58mm')}
               className={`px-2 py-1 rounded cursor-pointer ${
-                paperWidth === '58mm' ? 'bg-emerald-700 text-white font-bold' : 'bg-white border text-slate-700'
+                paperWidth === '58mm' ? 'bg-forest-700 text-white font-bold' : 'bg-white border text-slate-700'
               }`}
             >
               58mm Compact
@@ -171,7 +171,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
             <button
               onClick={() => setPaperWidth('80mm')}
               className={`px-2 py-1 rounded cursor-pointer ${
-                paperWidth === '80mm' ? 'bg-emerald-700 text-white font-bold' : 'bg-white border text-slate-700'
+                paperWidth === '80mm' ? 'bg-forest-700 text-white font-bold' : 'bg-white border text-slate-700'
               }`}
             >
               80mm Standard
@@ -189,7 +189,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
             </button>
             <button
               onClick={handlePrint}
-              className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded flex items-center gap-1 cursor-pointer transition-colors"
+              className="px-2.5 py-1 bg-forest-700 hover:bg-forest-800 text-white font-semibold rounded flex items-center gap-1 cursor-pointer transition-colors"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print Slip</span>
@@ -208,7 +208,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
               onClick={handleCopySms}
               className="text-blue-700 hover:text-blue-900 text-[11px] underline flex items-center gap-1 cursor-pointer"
             >
-              {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+              {copied ? <Check className="w-3 h-3 text-forest-600" /> : <Copy className="w-3 h-3" />}
               <span>{copied ? 'Copied' : 'Copy Text'}</span>
             </button>
           </div>
@@ -226,7 +226,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
               <div className="font-bold text-xs uppercase tracking-tight">{society.name || 'DairyOS Cooperative Demo'}</div>
               <div className="text-[10px] text-slate-600">{society.unitName || 'Collection centre not recorded'}</div>
               <div className="text-[9px] text-slate-500">DEMO RECEIPT · NO PROVIDER SETTLEMENT</div>
-              <div className="text-[10px] font-bold text-emerald-800 mt-1">MILK INWARD RECEIPT</div>
+              <div className="text-[10px] font-bold text-forest-800 mt-1">MILK INWARD RECEIPT</div>
             </div>
 
             {/* Inward Details */}
@@ -281,7 +281,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
               </div>
               <div className="flex justify-between">
                 <span>QC GRADE:</span>
-                <span className="font-bold text-emerald-700">{intake.qualityGrade || 'PASS'}</span>
+                <span className="font-bold text-forest-700">{intake.qualityGrade || 'PASS'}</span>
               </div>
             </div>
 
@@ -291,7 +291,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
                 <span>RATE / LITRE:</span>
                 <span className="font-bold">₹{Number(pricing.effectiveRatePerL ?? 0).toFixed(2)}</span>
               </div>
-              <div className="flex justify-between text-sm font-bold pt-1 border-t border-dotted border-slate-400 text-emerald-900">
+              <div className="flex justify-between text-sm font-bold pt-1 border-t border-dotted border-slate-400 text-forest-900">
                 <span>NET PAYABLE:</span>
                 <span>₹{Number(pricing.netPayableINR ?? 0).toLocaleString('en-IN')}</span>
               </div>
