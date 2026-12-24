@@ -73,7 +73,8 @@ productsRouter.get('/', async (req: Request, res: Response) => {
     const items = await prisma.productMaster.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100 });
     res.json({ success: true, count: items.length, data: items });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('products error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -86,7 +87,8 @@ productsRouter.get('/:id', async (req: Request, res: Response) => {
     if (!item) return res.status(404).json({ success: false, message: 'Product not found.' });
     res.json({ success: true, data: item });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('products error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
