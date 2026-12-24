@@ -59,7 +59,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ token, onB
     <div className="min-h-screen bg-[#faf8f5] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-2xl border border-[#ede8df] shadow-sm p-6 space-y-5">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1b4332] text-white">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#8a3413] text-white">
             <Milk className="h-5 w-5" />
           </span>
           <div>
@@ -75,14 +75,14 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ token, onB
           </div>
         ) : done ? (
           <div className="space-y-4">
-            <div role="status" className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+            <div role="status" className="flex items-start gap-2 rounded-lg border border-gold-200 bg-cream-100 p-3 text-sm text-forest-800">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
               <span>Password reset. Sign in with your new password. Your other sessions were signed out.</span>
             </div>
             <button
               type="button"
               onClick={onBackToSignIn}
-              className="w-full min-h-10 rounded-lg bg-[#1b4332] px-4 font-semibold text-white cursor-pointer"
+              className="w-full min-h-10 rounded-lg bg-[#8a3413] px-4 font-semibold text-white cursor-pointer"
             >
               Back to sign-in
             </button>
@@ -135,7 +135,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ token, onB
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-10 rounded-lg bg-[#1b4332] px-4 font-semibold text-white cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full min-h-10 rounded-lg bg-[#8a3413] px-4 font-semibold text-white cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? 'Resetting…' : 'Reset password'}
