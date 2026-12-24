@@ -60,6 +60,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onOpen
 
   const [activeKpiTab, setActiveKpiTab] = useState<'all' | 'milk' | 'finance' | 'quality'>('all');
 
+  // Chart stream selection (2026-12-24 revamp): clicking a bar or a
+  // legend chip in the Own-vs-Farmer chart drives the trend chart —
+  // the charts show that segment's data, not static numbers.
+  const [selectedStream, setSelectedStream] = useState<'both' | 'own' | 'farmer'>('both');
+
   // Summary calculations derived from centralized context
   const totalMilkAvailable =
     reconciliation.openingStockLitres +
@@ -135,6 +140,42 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onOpen
     },
   ];
 
+  // The trend chart follows the selected stream (2026-12-24 revamp).
+  const areaChartData =
+    selectedStream === 'own'
+      ? streamComparison.map((d) => ({ label: d.label, value: d.valueA }))
+      : selectedStream === 'farmer'
+        ? streamComparison.map((d) => ({ label: d.label, value: d.valueB }))
+        : trendData;
+  const areaPrimaryLabel =
+    selectedStream === 'own'
+      ? 'Own Herd Milk'
+      : selectedStream === 'farmer'
+        ? 'Farmer Procurement'
+        : 'Milk Inward Pool';
+  const areaTitle =
+    selectedStream === 'own'
+      ? 'Own Herd Milk — 7-Day Trend'
+      : selectedStream === 'farmer'
+        ? 'Farmer Procurement — 7-Day Trend'
+        : 'Inward Collection vs Processing Outflow (7 Days)';
+  const areaSubtitle =
+    selectedStream === 'own'
+      ? 'Own cattle production only — tap a bar or "Show both" to change the view'
+      : selectedStream === 'farmer'
+        ? 'Farmer supply only — tap a bar or "Show both" to change the view'
+        : 'Capacity balancing between silo holding and processing plant consumption';
+
+  // AI insight category → the module it opens (2026-12-24 revamp: every
+  // insight card is clickable and lands on its own module).
+  const insightModule: Record<string, string> = {
+    Procurement: 'farmers',
+    Feed: 'feed',
+    Logistics: 'distribution',
+    Processing: 'processing',
+    Margin: 'finance',
+  };
+
   const reconciliationStatusIcon =
     reconciliation.reconciliationStatus === 'RECONCILED' ? (
       <CheckCircle2 className="w-4 h-4 text-forest-700" />
@@ -202,13 +243,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onOpen
       />
 
       {/* 3. Centralized Mass Balance Milk Reconciliation Strip */}
-      <div className="relative overflow-hidden bg-white border border-[#d9e3dd] rounded-xl p-5 shadow-sm">
+      <div className="relative overflow-hidden bg-white border border-[#e5d9c3] rounded-xl p-5 shadow-sm">
         {/* Specular highlight */}
         
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 pb-3 border-b border-stone-200/60 relative z-10">
           <div className="flex items-center gap-3">
-            <span className="p-2.5 rounded-xl bg-gradient-to-br from-emerald-100/80 to-teal-50 border border-white shadow-[inset_0_1px_2px_rgba(255,255,255,0.9),0_2px_8px_rgba(27,67,50,0.06)] text-forest-800 shrink-0">
+            <span className="p-2.5 rounded-xl bg-gradient-to-br from-gold-100/80 to-cream-100 border border-white shadow-[inset_0_1px_2px_rgba(255,255,255,0.9),0_2px_8px_rgba(27,67,50,0.06)] text-forest-800 shrink-0">
               <Scale className="w-4 h-4 text-forest-700" />
             </span>
             <div>
@@ -241,7 +282,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onOpen
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 text-center text-xs relative z-10">
           <button
             onClick={() => onNavigate('chilling')}
-            className="p-2.5 bg-white/75 hover:bg-white rounded-xl border border-white/90 hover:border-emerald-300 shadow-[0_2px_8px_rgba(27,67,50,0.03),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:-translate-y-0.5 active:scale-[0.98] transition-all text-left cursor-pointer group"
+            className="p-2.5 bg-white/75 hover:bg-white rounded-xl border border-white/90 hover:border-gold-500 shadow-[0_2px_8px_rgba(27,67,50,0.03),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:-translate-y-0.5 active:scale-[0.98] transition-all text-left cursor-pointer group"
             title="Inspect Opening Silos in Chilling & Milk Pool (Tab 05)"
           >
             <span className="text-[10px] uppercase font-mono tracking-wider text-stone-500 block mb-1">Opening</span>
@@ -253,7 +294,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onOpen
 
           <button
             onClick={() => onNavigate('cattle')}
-            className="p-2.5 bg-gradient-to-br from-emerald-50/70 to-white/80 hover:bg-white rounded-xl border border-emerald-100/80 hover:border-emerald-300 shadow-[0_2px_8px_rgba(27,67,50,0.03),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:-translate-y-0.5 active:scale-[0.98] transition-all text-left cursor-pointer group"
+            className="p-2.5 bg-gradient-to-br from-cream-100/70 to-white/80 hover:bg-white rounded-xl border border-gold-100/80 hover:border-gold-500 shadow-[0_2px_8px_rgba(27,67,50,0.03),inset_0_1px_1px_rgba(255,255,255,0.9)] hover:-translate-y-0.5 active:scale-[0.98] transition-all text-left cursor-pointer group"
             title="Inspect Cattle Herd Production (Tab 07)"
           >
             <span className="text-[10px] uppercase font-mono tracking-wider text-forest-800 block mb-1">+ Own Herd</span>
@@ -702,7 +743,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onOpen
             {insights.map((insight) => (
               <div
                 key={insight.id}
-                className="p-3.5 bg-cream-50/60 border border-[#ede8df] rounded-xl space-y-2 transition-all duration-150 hover:bg-white hover:shadow-2xs"
+                role="button"
+                tabIndex={0}
+                title={`Open ${insight.category} module`}
+                onClick={() => onNavigate(insightModule[insight.category] ?? 'ai-intelligence')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onNavigate(insightModule[insight.category] ?? 'ai-intelligence');
+                  }
+                }}
+                className="p-3.5 bg-cream-50/60 border border-[#ede8df] rounded-xl space-y-2 transition-all duration-150 hover:bg-white hover:shadow-2xs hover:border-[#c59b27] cursor-pointer"
               >
                 <div className="flex items-center justify-between text-xs gap-2">
                   <span className="font-bold text-forest-950">{insight.title}</span>
@@ -719,23 +770,27 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onOpen
                   <span className="font-bold text-forest-900">Recommended SOP Action: </span>
                   {insight.recommendedAction}
                 </div>
+                <div className="text-[11px] font-semibold text-forest-700">
+                  Open {insight.category} &rarr;
+                </div>
               </div>
             ))}
           </div>
         </div>
       </div>
 
-      {/* 7. Dual Analytics Charts */}
+      {/* 7. Dual Analytics Charts — cards pop out on hover (chart-pop) and
+          the bar chart drives the trend chart via the selected stream. */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Stream 1 vs Stream 2 Daily Comparison */}
-        <div className="bg-[#fdfcfb] border border-[#ede8df] rounded-2xl p-6 shadow-xs">
+        <div className="chart-pop bg-[#fdfcfb] border border-[#ede8df] rounded-2xl p-6 shadow-xs">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#ede8df]/70">
             <div>
               <h3 className="text-sm font-bold text-forest-950">
                 Own Cattle Milk vs Farmer Procurement
               </h3>
               <p className="text-xs text-stone-500 font-medium">
-                Dual stream analytics tracked independently prior to cold pool blending
+                Dual stream analytics tracked independently prior to cold pool blending — tap a bar or a legend chip to drive the trend chart
               </p>
             </div>
             <span className="text-xs font-mono font-bold text-forest-900 bg-sage-50 px-2.5 py-1 rounded-full border border-sage-200">
@@ -749,35 +804,77 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onOpen
             data={streamComparison}
             labelA="Own Cattle Milk"
             labelB="Farmer Procurement"
-            colorA="#1b4332"
-            colorB="#52b788"
+            colorA="#b4471f"
+            colorB="#c59b27"
             unit="L"
+            selectedStream={selectedStream}
+            onSelectStream={setSelectedStream}
           />
+          <div className="flex items-center gap-4 mt-4 pt-3 border-t border-[#ede8df]/70 text-xs font-semibold">
+            <button
+              onClick={() => onNavigate('cattle')}
+              className="text-forest-800 hover:text-forest-950 hover:underline cursor-pointer"
+            >
+              View Cattle Herd &rarr;
+            </button>
+            <button
+              onClick={() => onNavigate('farmers')}
+              className="text-forest-800 hover:text-forest-950 hover:underline cursor-pointer"
+            >
+              View Farmer Procurement &rarr;
+            </button>
+          </div>
         </div>
 
         {/* Total Inward Pool vs Processed Outflow Trend */}
-        <div className="bg-[#fdfcfb] border border-[#ede8df] rounded-2xl p-6 shadow-xs">
+        <div className="chart-pop bg-[#fdfcfb] border border-[#ede8df] rounded-2xl p-6 shadow-xs">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#ede8df]/70">
             <div>
               <h3 className="text-sm font-bold text-forest-950">
-                Inward Collection vs Processing Outflow (7 Days)
+                {areaTitle}
               </h3>
               <p className="text-xs text-stone-500 font-medium">
-                Capacity balancing between silo holding and processing plant consumption
+                {areaSubtitle}
               </p>
             </div>
             <span className="text-xs font-mono font-bold text-forest-900 bg-cream-100 px-2.5 py-1 rounded-full border border-[#ede8df]">
-              {reconciliation.processingConsumptionLitres.toLocaleString()} L Processed Today
+              {selectedStream === 'both'
+                ? `${reconciliation.processingConsumptionLitres.toLocaleString()} L Processed Today`
+                : selectedStream === 'own'
+                  ? 'Showing: Own Herd'
+                  : 'Showing: Farmer Supply'}
             </span>
           </div>
           <AreaTrendChart
-            data={trendData}
-            primaryColor="#1b4332"
-            secondaryColor="#52b788"
-            primaryLabel="Milk Inward Pool"
-            secondaryLabel="Milk Processed"
+            data={areaChartData}
+            primaryColor="#b4471f"
+            secondaryColor="#c59b27"
+            primaryLabel={areaPrimaryLabel}
+            secondaryLabel={selectedStream === 'both' ? 'Milk Processed' : undefined}
             unit="L"
           />
+          <div className="flex items-center gap-4 mt-4 pt-3 border-t border-[#ede8df]/70 text-xs font-semibold">
+            <button
+              onClick={() => onNavigate('milk-ops')}
+              className="text-forest-800 hover:text-forest-950 hover:underline cursor-pointer"
+            >
+              View Milk Operations &rarr;
+            </button>
+            <button
+              onClick={() => onNavigate('chilling')}
+              className="text-forest-800 hover:text-forest-950 hover:underline cursor-pointer"
+            >
+              View Chilling &amp; Milk Pool &rarr;
+            </button>
+            {selectedStream !== 'both' && (
+              <button
+                onClick={() => setSelectedStream('both')}
+                className="text-forest-800 hover:text-forest-950 hover:underline cursor-pointer"
+              >
+                Show both streams &times;
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </PageContainer>
