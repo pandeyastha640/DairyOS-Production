@@ -62,31 +62,19 @@ not edit the example files in the repo — they are templates.**
 | `JWT_SECRET` | **yes** | ≥ 32 chars, unique to this deployment. The API refuses to start with a short or placeholder secret in production (`server/src/middleware/auth.ts`). |
 | `CORS_ORIGINS` | **yes** | Comma-separated exact origins, e.g. `https://erp.yourdomain.example`. Empty means no cross-origin credentialed calls are allowed (same-origin via nginx still works). |
 | `PAYMENT_WEBHOOK_SECRET` | yes, if webhooks used | HMAC secret shared with the payment provider. Webhook verification fails closed without it (503). |
-| `PAYMENT_PROVIDER` | no | `stub` (default — no real money moves). Set to a real provider only after it is implemented in `server/src/payments/provider.ts`. |
-| `BANK_PAYOUT_MODE` | no | `SIMULATION` (default). `LIVE` only with a real banking integration. |
-| `BANK_API_KEY` / `BANK_API_SECRET` | only if `BANK_PAYOUT_MODE=LIVE` | Leave empty until a real payout integration exists. |
+| `PAYMENT_PROVIDER` | no | **Unset (fail-closed)** — no provider configured means settle throws and no money moves. `stub` is local/dev only and must never be a production default. Set to `razorpayx` or `cashfree` only after the merchant account is live and the webhook secret is configured (see docs/PAYMENTS.md). Payment is currently **on hold** by owner decision (2026-12-21): no Razorpay/Cashfree activation. |
 | `REDIS_URL` | no | `redis://redis:6379` in compose (set by the override file). |
 | `MONGODB_URI` | no | Optional dual-store. Leave unset for SQLite/Postgres-only operation; `/ready` reports MongoDB as standby. |
 | `GEMINI_API_KEY` | no | Optional AI features; heuristic fallback is used without it. |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` / `APP_URL` | no | Password-reset + registration-approval email (see docs/EMAIL.md). Mail is off until `SMTP_HOST` + `SMTP_FROM` are set. |
 | `SMS_PROVIDER` / `MSG91_AUTH_KEY` / `MSG91_SENDER_ID` / `MSG91_ROUTE` | no | Registration-approval SMS via MSG91 (see docs/FARMER_REGISTRATION.md). `SMS_PROVIDER=msg91`, route `"4"` (transactional) by default. SMS is off until the keys are set; approvals still succeed without it. |
 | `PROVISION_ADMIN_EMAIL` / `PROVISION_ADMIN_NAME` / `PROVISION_ADMIN_PASSWORD` / `PROVISION_CONFIRM` | first boot only | First-admin provisioning (`npm run provision:admin`, see §4). Set only for the provisioning run; unset immediately afterwards. `PROVISION_CONFIRM=1` is required for a Postgres `DATABASE_URL`. |
-| `DEMO_AUTH_ENABLED` | no | **Leave unset (OFF) in production.** Demo role switching is disabled in production regardless, but do not set it to `true` anywhere near a live deployment. |
+| `DEMO_AUTH_ENABLED` | no | **Leave unset (OFF) in production.** Demo-account password login is local-dev only; do not set it to `true` anywhere near a live deployment. |
 | `SEED_DEMO_PASSWORD` | no | **Never set in production.** The seed refuses to run when `NODE_ENV=production` and would create demo accounts otherwise. |
 | `TWILIO_*` / `WHATSAPP_*` | no | Only if live notifications are wired up. |
 | `POSTGRES_HOST_PORT` / `REDIS_HOST_PORT` | no | Host port bindings; defaults `127.0.0.1:5432` / `127.0.0.1:6379` (localhost-only). |
 | `BACKUP_DIR` / `BACKUP_RETENTION_DAYS` | no | For `scripts/backup_postgres.sh`; defaults `./backups` / `30`. |
 | `DEFAULT_LACTOSCAN_BAUD` / `DEFAULT_INTAKE_TANK` | no | Hardware defaults; `9600` / `TANK-B`. |
-
-**Env changes still to be applied to the repo templates** (coordinator
-merge — these are NOT yet in `.env.example` /
-`.env.production.example`):
-- Add `PAYMENT_PROVIDER` (default `stub`) and `POSTGRES_HOST_PORT` /
-  `REDIS_HOST_PORT` to both templates.
-- Add `BACKUP_DIR` / `BACKUP_RETENTION_DAYS` to
-  `.env.production.example`.
-- Add an explicit `DEMO_AUTH_ENABLED` / `SEED_DEMO_PASSWORD` "never in
-  production" warning block to `.env.production.example`.
 
 ## 4. Deploy (Docker + Postgres)
 
@@ -207,8 +195,10 @@ database.
       exposed to the internet.
 - [ ] A backup has been taken AND restored to a scratch DB and row
       counts verified (docs/POSTGRES_REHEARSAL.md).
-- [ ] `PAYMENT_PROVIDER` is `stub` (no real money moves) unless a
-      real provider has been integrated and tested end-to-end.
+- [ ] `PAYMENT_PROVIDER` is unset (fail-closed, no money moves) unless a
+      real provider has been integrated and tested end-to-end. Payment
+      is on hold by owner decision (2026-12-21) — do not activate
+      Razorpay/Cashfree.
 - [ ] `DEMO_AUTH_ENABLED` is unset; `SEED_DEMO_PASSWORD` is unset.
 - [ ] Logs show no secret material (tokens/passwords are never
       logged; the password-reset token is console-logged in dev only).
