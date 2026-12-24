@@ -1,10 +1,11 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 
 export const cattleRouter = Router();
 
 // GET all cattle herd records
 cattleRouter.get('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { status, breed } = req.query;
     const where: any = {};
@@ -17,7 +18,7 @@ cattleRouter.get('/', async (req: Request, res: Response) => {
       where.breed = breed;
     }
 
-    const cattle = await prisma.cattle.findMany({
+    const cattle = await db.cattle.findMany({
       where,
       orderBy: { tagNumber: 'asc' },
     });
@@ -28,6 +29,9 @@ cattleRouter.get('/', async (req: Request, res: Response) => {
       data: cattle,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('cattle error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -35,6 +39,8 @@ cattleRouter.get('/', async (req: Request, res: Response) => {
 
 // POST enroll new cattle
 cattleRouter.post('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const {
       tagNumber,
@@ -50,11 +56,12 @@ cattleRouter.post('/', async (req: Request, res: Response) => {
       dailyFeedKg,
     } = req.body;
 
-    const count = await prisma.cattle.count();
+    const count = await db.cattle.count();
     const tag = tagNumber || `TAG-${2000 + count + 1}`;
 
-    const newCow = await prisma.cattle.create({
+    const newCow = await db.cattle.create({
       data: {
+        tenantId,
         tagNumber: tag,
         breed: breed || 'Gir',
         ageYears: parseInt(ageYears) || 4,
@@ -71,6 +78,9 @@ cattleRouter.post('/', async (req: Request, res: Response) => {
 
     res.status(201).json({ success: true, data: newCow });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('cattle error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -79,6 +89,7 @@ cattleRouter.post('/', async (req: Request, res: Response) => {
 // GET /api/v1/cattle/reproduction
 // Retrieve livestock estrus, AI, PD check, and calving records
 cattleRouter.get('/reproduction', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { tagNumber } = req.query;
     const where: any = {};
@@ -86,13 +97,16 @@ cattleRouter.get('/reproduction', async (req: Request, res: Response) => {
       where.cattleTag = tagNumber;
     }
 
-    const records = await prisma.cattleReproductionRecord.findMany({
+    const records = await db.cattleReproductionRecord.findMany({
       where,
       orderBy: { createdAt: 'desc' },
     });
 
     res.json({ success: true, count: records.length, data: records });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('cattle error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -101,6 +115,8 @@ cattleRouter.get('/reproduction', async (req: Request, res: Response) => {
 // POST /api/v1/cattle/reproduction
 // Log an AI breeding, estrus, or pregnancy check event
 cattleRouter.post('/reproduction', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const {
       cattleTag,
@@ -122,8 +138,9 @@ cattleRouter.post('/reproduction', async (req: Request, res: Response) => {
     const expectedCalvingTime = new Date(eventTime + 280 * 24 * 60 * 60 * 1000);
     const expectedCalvingDate = expectedCalvingTime.toISOString().split('T')[0];
 
-    const record = await prisma.cattleReproductionRecord.create({
+    const record = await db.cattleReproductionRecord.create({
       data: {
+        tenantId,
         cattleTag,
         eventType,
         eventDate,
@@ -137,7 +154,7 @@ cattleRouter.post('/reproduction', async (req: Request, res: Response) => {
     });
 
     if (eventType === 'Insemination') {
-      await prisma.cattle.updateMany({
+      await db.cattle.updateMany({
         where: { tagNumber: cattleTag },
         data: { status: 'Milking' },
       });
@@ -154,6 +171,9 @@ cattleRouter.post('/reproduction', async (req: Request, res: Response) => {
       },
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('cattle error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -162,6 +182,7 @@ cattleRouter.post('/reproduction', async (req: Request, res: Response) => {
 // GET /api/v1/cattle/vaccinations
 // List animal vaccinations and upcoming booster schedules
 cattleRouter.get('/vaccinations', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { cattleTag } = req.query;
     const where: any = {};
@@ -169,13 +190,16 @@ cattleRouter.get('/vaccinations', async (req: Request, res: Response) => {
       where.cattleTag = cattleTag;
     }
 
-    const records = await prisma.vaccinationRecord.findMany({
+    const records = await db.vaccinationRecord.findMany({
       where,
       orderBy: { vaccinationDate: 'desc' },
     });
 
     res.json({ success: true, count: records.length, data: records });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('cattle error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -184,6 +208,8 @@ cattleRouter.get('/vaccinations', async (req: Request, res: Response) => {
 // POST /api/v1/cattle/vaccinations
 // Record administered vaccination
 cattleRouter.post('/vaccinations', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const {
       cattleTag,
@@ -202,8 +228,9 @@ cattleRouter.post('/vaccinations', async (req: Request, res: Response) => {
     const vacTime = new Date(vaccinationDate).getTime();
     const boosterDueDate = new Date(vacTime + boosterMonths * 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-    const record = await prisma.vaccinationRecord.create({
+    const record = await db.vaccinationRecord.create({
       data: {
+        tenantId,
         cattleTag,
         diseaseName,
         vaccinationDate,
@@ -220,6 +247,9 @@ cattleRouter.post('/vaccinations', async (req: Request, res: Response) => {
       data: record,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('cattle error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
