@@ -48,22 +48,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
     }
   };
 
-  const handleInstantSwitch = async (dr: { role: Role }) => {
-    if (IS_STATIC_DEMO_MODE) {
-      onLogin(dr.role);
-      return;
-    }
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const result = await api.auth.demoSwitch(dr.role);
-      if (!result.success || !result.user) throw new Error('Demo session was not created by the server.');
-      onLogin(result.user.role as Role);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Demo sign-in is unavailable.');
-    } finally {
-      setLoading(false);
-    }
+  // Browser-only static demo: pick a sample role locally. There is no
+  // server call here — the /auth/demo-switch endpoint was removed, and a
+  // server session always comes from the email/password login above.
+  const handleInstantSwitch = (dr: { role: Role }) => {
+    onLogin(dr.role);
   };
 
   return (
@@ -189,8 +178,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
           </p>
         )}
 
-        {/* Explicitly opted-in development demo sign-in. */}
-        {(IS_STATIC_DEMO_MODE || (import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_AUTH === 'true')) && (
+        {/* Browser-only static demo role picker. The server-backed demo
+            sign-in was removed with POST /auth/demo-switch; this section
+            only renders in the static demo (no server) and never calls
+            the API. */}
+        {IS_STATIC_DEMO_MODE && (
         <div className="mt-6 pt-5 border-t border-[#ede8df]">
           <div className="text-[11px] font-mono uppercase tracking-wider text-stone-500 mb-2.5 flex items-center gap-1.5 font-semibold">
             <UserCheck className="w-3.5 h-3.5 text-forest-700" />
