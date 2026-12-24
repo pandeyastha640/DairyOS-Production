@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { AuthenticatedRequest } from '../middleware/auth';
 
 export const packagingRouter = Router();
@@ -52,6 +52,7 @@ function parsePackaging(body: any): { ok: false; message: string } | { ok: true;
 async function writeAudit(tx: any, req: AuthenticatedRequest, action: string, recordId: string, description: string): Promise<void> {
   await tx.auditLogEntry.create({
     data: {
+      tenantId: req.tenant!.id,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       userName: req.user?.name || 'System',
       userRole: req.user?.role || '',
@@ -65,6 +66,9 @@ async function writeAudit(tx: any, req: AuthenticatedRequest, action: string, re
 }
 
 function handleError(res: Response, error: any) {
+  if (error?.code === 'P2025') {
+    return res.status(404).json({ success: false, message: 'Record not found.' });
+  }
   if (error?.code === 'P2002') {
     return res.status(409).json({ success: false, message: 'A packaging item with this code already exists.' });
   }
@@ -76,6 +80,7 @@ function handleError(res: Response, error: any) {
 
 // GET /api/v1/packaging — list
 packagingRouter.get('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { status, search } = req.query;
     const where: any = {};
@@ -83,9 +88,12 @@ packagingRouter.get('/', async (req: Request, res: Response) => {
     if (typeof search === 'string' && search.trim()) {
       where.OR = [{ itemCode: { contains: search } }, { name: { contains: search } }];
     }
-    const items = await prisma.packagingItem.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100 });
+    const items = await db.packagingItem.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100 });
     res.json({ success: true, count: items.length, data: items });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('packaging error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -93,13 +101,17 @@ packagingRouter.get('/', async (req: Request, res: Response) => {
 
 // GET /api/v1/packaging/:id — by id or item code
 packagingRouter.get('/:id', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const item = await prisma.packagingItem.findFirst({
+    const item = await db.packagingItem.findFirst({
       where: { OR: [{ id: req.params.id }, { itemCode: req.params.id }] },
     });
     if (!item) return res.status(404).json({ success: false, message: 'Packaging item not found.' });
     res.json({ success: true, data: item });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('packaging error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -107,13 +119,15 @@ packagingRouter.get('/:id', async (req: Request, res: Response) => {
 
 // POST /api/v1/packaging — create
 packagingRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const parsed = parsePackaging(req.body);
     if (!parsed.ok) return res.status(400).json({ success: false, message: parsed.message });
     const d = parsed.data;
     const derived = derive(d);
-    const item = await prisma.$transaction(async (tx: any) => {
-      const created = await tx.packagingItem.create({ data: { ...d, ...derived } });
+    const item = await db.$transaction(async (tx: any) => {
+      const created = await tx.packagingItem.create({ data: { tenantId, ...d, ...derived } });
       await writeAudit(tx, req, 'PACKAGING_CREATED', d.itemCode, `Packaging item ${d.name} (${d.itemCode}) created; closing stock ${derived.closingStock}.`);
       return created;
     });
@@ -125,12 +139,13 @@ packagingRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
 
 // PUT /api/v1/packaging/:id — update
 packagingRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const parsed = parsePackaging(req.body);
     if (!parsed.ok) return res.status(400).json({ success: false, message: parsed.message });
     const d = parsed.data;
     const derived = derive(d);
-    const item = await prisma.$transaction(async (tx: any) => {
+    const item = await db.$transaction(async (tx: any) => {
       const existing = await tx.packagingItem.findFirst({
         where: { OR: [{ id: req.params.id }, { itemCode: req.params.id }] },
       });
@@ -148,10 +163,11 @@ packagingRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => 
 // POST /api/v1/packaging/:id/restock — { quantity }
 // Increases purchased; closing stock and status are recomputed server-side.
 packagingRouter.post('/:id/restock', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const qty = Number((req.body || {}).quantity);
     if (!Number.isInteger(qty) || qty <= 0) return res.status(400).json({ success: false, message: 'quantity must be a whole number greater than 0.' });
-    const item = await prisma.$transaction(async (tx: any) => {
+    const item = await db.$transaction(async (tx: any) => {
       const existing = await tx.packagingItem.findFirst({
         where: { OR: [{ id: req.params.id }, { itemCode: req.params.id }] },
       });
