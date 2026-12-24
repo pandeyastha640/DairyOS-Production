@@ -170,6 +170,7 @@ farmerRegistrationRouter.post('/register', async (req: Request, res: Response) =
       data: publicRegistration(created),
     });
   } catch (error: any) {
+    console.error('farmerRegistration error:', error);
     if (error?.code === 'P2002') {
       return bad(res, 'A registration with this phone number already exists. If yours was rejected, please contact the cooperative to re-open it.', 409);
     }
@@ -199,7 +200,8 @@ farmerRegistrationRouter.get('/registrations', ...requireReviewer, async (req: R
     });
     return res.json({ success: true, count: rows.length, data: rows });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('farmerRegistration error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -210,7 +212,8 @@ farmerRegistrationRouter.get('/registrations/:id', ...requireReviewer, async (re
     if (!row) return bad(res, 'Registration not found.', 404);
     return res.json({ success: true, data: row });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('farmerRegistration error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -360,6 +363,7 @@ farmerRegistrationRouter.post('/registrations/:id/approve', ...requireReviewer, 
       notification,
     });
   } catch (error: any) {
+    console.error('farmerRegistration error:', error);
     if (error?.status && error?.message) {
       return res.status(error.status).json({ success: false, message: error.message });
     }
@@ -405,6 +409,7 @@ farmerRegistrationRouter.post('/registrations/:id/reject', ...requireReviewer, a
     });
     return res.json({ success: true, message: 'Registration rejected.', data: updated });
   } catch (error: any) {
+    console.error('farmerRegistration error:', error);
     if (error?.status && error?.message) {
       return res.status(error.status).json({ success: false, message: error.message });
     }
