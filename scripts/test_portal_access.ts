@@ -18,6 +18,8 @@ import {
   authorizeApiRequest,
   hashToken,
 } from '../server/src/middleware/auth';
+import { resolveTenant } from '../server/src/middleware/tenant';
+import { DEFAULT_TENANT_ID } from '../server/src/tenant';
 import { assertIsolatedTestDatabase } from './assertIsolatedTestDatabase';
 
 // D6: farmer portal self-registration / consent for an EXISTING farmer.
@@ -49,6 +51,11 @@ async function main() {
 
   const app = express();
   app.use(express.json());
+  // Tenant-aware (Phase 3): resolveTenant must run before any route, as
+  // in server/src/index.ts — login and the scoped client require
+  // req.tenant. No tenant is named here, so this resolves to the default
+  // tenant and the seeded rows below belong to it.
+  app.use(resolveTenant);
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/farmer', farmerPortalAccessRouter);
   app.use('/api/v1', (req, res, next) =>
@@ -81,6 +88,7 @@ async function main() {
   try {
     const admin = await prisma.user.create({
       data: {
+        tenantId: DEFAULT_TENANT_ID,
         email: adminEmail,
         name: 'Isolated D6 Portal Access Tester',
         role: 'Operations Manager',
@@ -92,7 +100,7 @@ async function main() {
     const mkFarmer = async (name: string, phone: string) => {
       const code = `FARM-D6${farmerCodes.length + 1}`;
       const farmer = await prisma.farmer.create({
-        data: { farmerCode: code, name, village: 'Sikhar', contactNumber: phone, cattleCount: 2, status: 'Active' },
+        data: { tenantId: DEFAULT_TENANT_ID, farmerCode: code, name, village: 'Sikhar', contactNumber: phone, cattleCount: 2, status: 'Active' },
       });
       farmerCodes.push(farmer.farmerCode);
       return farmer;
@@ -208,7 +216,7 @@ async function main() {
     // 10. The farmer sets a password via the existing reset flow, then logs in.
     const rawToken = randomUUID() + randomUUID();
     await prisma.passwordResetToken.create({
-      data: { tokenHash: hashToken(rawToken), userId: linkedUser.id, expiresAt: new Date(Date.now() + 60 * 60 * 1000) },
+      data: { tenantId: DEFAULT_TENANT_ID, tokenHash: hashToken(rawToken), userId: linkedUser.id, expiresAt: new Date(Date.now() + 60 * 60 * 1000) },
     });
     const reset = await postJson(`${baseUrl}/auth/reset-password`, { token: rawToken, newPassword: farmerPassword });
     assert.equal(reset.status, 200, `reset-password must be 200 (got ${reset.status}: ${reset.json.message || ''})`);
@@ -228,6 +236,7 @@ async function main() {
     // only own rows; the business API is closed to the Farmer role.
     await prisma.milkCollectionRecord.create({
       data: {
+        tenantId: DEFAULT_TENANT_ID,
         collectionCode: `COLL-D6A-${suffix.slice(0, 8)}`, farmerId: farmerA.farmerCode, farmerName: farmerA.name,
         date: '2026-12-21', time: '06:00', shift: 'Morning', centre: 'Sikhar',
         quantityLitres: 10, fat: 4.4, snf: 8.6, temperatureC: 18, ratePerLitre: 36.55, payableAmount: 365,
@@ -235,6 +244,7 @@ async function main() {
     });
     await prisma.milkCollectionRecord.create({
       data: {
+        tenantId: DEFAULT_TENANT_ID,
         collectionCode: `COLL-D6B-${suffix.slice(0, 8)}`, farmerId: farmerB.farmerCode, farmerName: farmerB.name,
         date: '2026-12-21', time: '06:00', shift: 'Morning', centre: 'Sikhar',
         quantityLitres: 20, fat: 4.4, snf: 8.6, temperatureC: 18, ratePerLitre: 36.55, payableAmount: 731,
@@ -268,7 +278,7 @@ async function main() {
     const reject = await postJson(`${baseUrl}/farmer/portal-access-requests/${requestCId}/reject`, { reason: 'Phone could not be verified.' }, adminHeaders);
     assert.equal(reject.status, 200, 'reject must be 200');
     check('reject records status + reason', reject.json.data.status === 'Rejected' && reject.json.data.rejectionReason === 'Phone could not be verified.');
-    check('rejected request creates no user', (await prisma.user.findUnique({ where: { email: portalEmailC } })) === null);
+    check('rejected request creates no user', (await prisma.user.findFirst({ where: { tenantId: DEFAULT_TENANT_ID, email: portalEmailC } })) === null);
     const reqCAgain = await postJson(`${baseUrl}/farmer/portal-access/request`, {
       farmerCode: farmerC.farmerCode, phone: '9000000033', email: portalEmailC, ...consentBody,
     });
@@ -281,6 +291,7 @@ async function main() {
     // inside the public rate limit (see header note).
     const preUser = await prisma.user.create({
       data: {
+        tenantId: DEFAULT_TENANT_ID,
         email: `d6.pre.${suffix}@example.invalid`, name: 'Pre-provisioned User',
         role: 'Field Staff', passwordHash: await bcrypt.hash(`test-${randomUUID()}`, 4),
       },
@@ -288,6 +299,7 @@ async function main() {
     userIds.push(preUser.id);
     const reqD = await prisma.portalAccessRequest.create({
       data: {
+        tenantId: DEFAULT_TENANT_ID,
         farmerCode: farmerD.farmerCode, farmerName: farmerD.name, phone: '9000000044',
         email: preUser.email, consentText: PORTAL_CONSENT_TEXT, consentVersion: PORTAL_CONSENT_VERSION,
         consentedAt: new Date(), status: 'Pending',
@@ -304,6 +316,7 @@ async function main() {
     // farmer -> 409; approval never re-links an account away.
     const reqE = await prisma.portalAccessRequest.create({
       data: {
+        tenantId: DEFAULT_TENANT_ID,
         farmerCode: farmerE.farmerCode, farmerName: farmerE.name, phone: '9000000055',
         email: portalEmailA, consentText: PORTAL_CONSENT_TEXT, consentVersion: PORTAL_CONSENT_VERSION,
         consentedAt: new Date(), status: 'Pending',
