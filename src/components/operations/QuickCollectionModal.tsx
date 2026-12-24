@@ -229,7 +229,7 @@ export const QuickCollectionModal: React.FC<QuickCollectionModalProps> = ({
             <div className="text-[11px] text-stone-500 font-medium">Quality Assessment</div>
             <div className="font-bold mt-1 font-mono">
               {quality === 'PASS' && (
-                <span className="text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
+                <span className="text-forest-800 bg-cream-100 px-2.5 py-0.5 rounded-md border border-gold-200">
                   PASS
                 </span>
               )}
