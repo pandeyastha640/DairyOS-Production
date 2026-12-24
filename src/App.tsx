@@ -109,6 +109,37 @@ function AppContent() {
   const [isTracerOpen, setIsTracerOpen] = useState(false);
   const [isAuditDrawerOpen, setIsAuditDrawerOpen] = useState(false);
 
+  // Ctrl/Cmd+K opens global search from anywhere in the app (2026-12-24
+  // revamp: the modal's own handler only preventDefaulted and never
+  // opened it, so the shortcut did nothing).
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Click ripple: a gold ring blooms exactly where the user clicks, so
+  // the click point is unmistakable even on tiny icons (2026-12-24
+  // revamp, pairs with the gold-ringed marker on the calf cursor).
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const ripple = document.createElement('span');
+      ripple.className = 'click-ripple';
+      ripple.style.left = `${e.clientX}px`;
+      ripple.style.top = `${e.clientY}px`;
+      document.body.appendChild(ripple);
+      window.setTimeout(() => ripple.remove(), 600);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => window.removeEventListener('pointerdown', onPointerDown);
+  }, []);
+
   // Unified Central ERP State & Engine
   const {
     currentRole,
@@ -363,7 +394,7 @@ function AppContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f7f6] text-stone-900 flex flex-col antialiased relative selection:bg-emerald-100 selection:text-forest-900">
+    <div className="min-h-screen bg-[#f5f7f6] text-stone-900 flex flex-col antialiased relative selection:bg-gold-100 selection:text-forest-900">
       {/* Enterprise presentation: a neutral canvas keeps information legible. */}
 
       {IS_STATIC_DEMO_MODE ? (
@@ -388,7 +419,7 @@ function AppContent() {
       ) : (
       <div className="relative z-10 bg-white/70 backdrop-blur-md border-b border-white/60 px-4 py-1.5 flex items-center justify-between text-[11px] font-mono select-none text-stone-600 shadow-[0_1px_4px_rgba(27,67,50,0.02)]">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse shadow-[0_0_8px_#059669]" />
+          <span className="w-2 h-2 rounded-full bg-forest-600 animate-pulse shadow-[0_0_8px_#b4471f]" />
           <span className="text-forest-900 font-bold hidden sm:inline">DAIRYOS OPERATIONS WORKSPACE</span>
           <span className="text-forest-900 font-bold sm:hidden">DairyOS</span>
           <span className="text-stone-500 hidden sm:inline">
@@ -668,7 +699,7 @@ function AppContent() {
         <button
           onClick={() => setCurrentModule('dashboard')}
           className={`flex flex-col items-center gap-1 p-1 cursor-pointer ${
-            currentModule === 'dashboard' ? 'text-emerald-700 font-bold' : 'text-slate-500'
+            currentModule === 'dashboard' ? 'text-forest-700 font-bold' : 'text-slate-500'
           }`}
         >
           <LayoutDashboard className="w-4 h-4" />
@@ -677,7 +708,7 @@ function AppContent() {
         <button
           onClick={() => setCurrentModule('milk-collection')}
           className={`flex flex-col items-center gap-1 p-1 cursor-pointer ${
-            currentModule === 'milk-collection' ? 'text-emerald-700 font-bold' : 'text-slate-500'
+            currentModule === 'milk-collection' ? 'text-forest-700 font-bold' : 'text-slate-500'
           }`}
         >
           <Scale className="w-4 h-4" />
@@ -685,9 +716,9 @@ function AppContent() {
         </button>
         <button
           onClick={() => setIsMobileFieldOpen(true)}
-          className="flex flex-col items-center gap-1 p-1 text-emerald-800 font-bold cursor-pointer"
+          className="flex flex-col items-center gap-1 p-1 text-forest-800 font-bold cursor-pointer"
         >
-          <div className="w-8 h-8 rounded-full bg-emerald-700 flex items-center justify-center -mt-3 shadow-md text-white">
+          <div className="w-8 h-8 rounded-full bg-forest-700 flex items-center justify-center -mt-3 shadow-md text-white">
             <Smartphone className="w-4 h-4" />
           </div>
           <span>Field Mode</span>
@@ -695,7 +726,7 @@ function AppContent() {
         <button
           onClick={() => setCurrentModule('cattle')}
           className={`flex flex-col items-center gap-1 p-1 cursor-pointer ${
-            currentModule === 'cattle' ? 'text-emerald-700 font-bold' : 'text-slate-500'
+            currentModule === 'cattle' ? 'text-forest-700 font-bold' : 'text-slate-500'
           }`}
         >
           <Boxes className="w-4 h-4" />
@@ -704,7 +735,7 @@ function AppContent() {
         <button
           onClick={() => setCurrentModule('control-tower')}
           className={`flex flex-col items-center gap-1 p-1 cursor-pointer ${
-            currentModule === 'control-tower' ? 'text-emerald-700 font-bold' : 'text-slate-500'
+            currentModule === 'control-tower' ? 'text-forest-700 font-bold' : 'text-slate-500'
           }`}
         >
           <Radio className="w-4 h-4" />
