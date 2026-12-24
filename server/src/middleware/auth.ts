@@ -119,12 +119,16 @@ export function hashToken(raw: string): string {
 
 // ---------------------------------------------------------------------------
 // Failed-login rate limiting + lockout (R1 Auth).
-// In-memory per email+IP: 5 failed logins within 15 minutes locks the
-// account for 15 minutes (User.lockedUntil + failedLoginCount in the DB).
+// Per email+IP, in memory only: 5 failed logins within 15 minutes locks
+// THAT email+IP pair for 15 minutes. The lock is deliberately NOT stored
+// on User.lockedUntil: a global per-account lock lets anyone lock out an
+// account (e.g. ceo@dairyos.enterprise) with 5 bad logins from anywhere.
+// User.failedLoginCount is still incremented in the DB for audit; it never
+// locks anything on its own. (A lockedUntil left by an older build is
+// cleared on the next successful login.)
 // ---------------------------------------------------------------------------
 const LOGIN_LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_FAILURES = 5;
-const LOGIN_LOCK_MINUTES = 15;
 
 interface LoginAttempt {
   count: number;
@@ -144,9 +148,10 @@ export function getClientIp(req: Request): string {
 }
 
 /**
- * Record a failed password attempt. Increments User.failedLoginCount; once
- * 5 failures accumulate for this email+IP inside 15 minutes, sets
- * User.lockedUntil 15 minutes out. Returns whether the account is now locked.
+ * Record a failed password attempt. Increments User.failedLoginCount for
+ * audit; the lock itself lives only in the in-memory per-email+IP counter
+ * (see isLoginLocked) so a stranger cannot lock the account globally.
+ * Returns whether this email+IP pair is now locked.
  */
 export async function registerFailedLogin(email: string, ip: string): Promise<{ locked: boolean }> {
   const key = loginAttemptKey(email, ip);
@@ -159,17 +164,33 @@ export async function registerFailedLogin(email: string, ip: string): Promise<{ 
   loginAttempts.set(key, attempt);
 
   const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
-  if (!user) return { locked: false };
+  if (!user) return { locked: attempt.count >= LOGIN_MAX_FAILURES };
 
-  const locked = attempt.count >= LOGIN_MAX_FAILURES;
   await prisma.user.update({
     where: { id: user.id },
     data: {
       failedLoginCount: (user.failedLoginCount || 0) + 1,
-      ...(locked ? { lockedUntil: new Date(now + LOGIN_LOCK_MINUTES * 60 * 1000) } : {}),
     },
   });
-  return { locked };
+  return { locked: attempt.count >= LOGIN_MAX_FAILURES };
+}
+
+/**
+ * Per email+IP lockout check: true when this pair has failed
+ * LOGIN_MAX_FAILURES logins inside the window. The lock lifts when the
+ * 15-minute window expires (the window is not extended by further
+ * failures, so the lock always lifts).
+ */
+export function isLoginLocked(email: string, ip: string): boolean {
+  const key = loginAttemptKey(email, ip);
+  const attempt = loginAttempts.get(key);
+  if (!attempt) return false;
+  const now = Date.now();
+  if (now - attempt.firstAt >= LOGIN_LOCKOUT_WINDOW_MS) {
+    loginAttempts.delete(key);
+    return false;
+  }
+  return attempt.count >= LOGIN_MAX_FAILURES;
 }
 
 export function clearLoginAttempts(email: string, ip: string): void {
