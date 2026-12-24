@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { broadcastSSE } from './iot';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { requirePermission } from '../permissions';
@@ -24,9 +24,9 @@ function periodFromDate(date: string): string {
  * Returns [] when nothing can be derived — the settlement still records,
  * but no allocation row is created (see settle/webhook notes).
  */
-async function resolveAllocationTargets(payment: any): Promise<AllocationTarget[]> {
+async function resolveAllocationTargets(db: any, payment: any): Promise<AllocationTarget[]> {
   if (payment.collectionId) {
-    const collection = await prisma.milkCollectionRecord.findUnique({ where: { id: payment.collectionId } });
+    const collection = await db.milkCollectionRecord.findUnique({ where: { id: payment.collectionId } });
     if (collection) {
       return [{
         farmerId: collection.farmerId,
@@ -38,7 +38,7 @@ async function resolveAllocationTargets(payment: any): Promise<AllocationTarget[
   if (payment.farmerId) {
     let period = typeof payment.period === 'string' && payment.period ? payment.period : '';
     if (!period) {
-      const latest = await prisma.milkCollectionRecord.findFirst({
+      const latest = await db.milkCollectionRecord.findFirst({
         where: { farmerId: payment.farmerId },
         orderBy: { date: 'desc' },
       });
@@ -51,7 +51,7 @@ async function resolveAllocationTargets(payment: any): Promise<AllocationTarget[
     : null;
   if (match) {
     const farmerId = match[1];
-    const latest = await prisma.milkCollectionRecord.findFirst({
+    const latest = await db.milkCollectionRecord.findFirst({
       where: { farmerId },
       orderBy: { date: 'desc' },
     });
@@ -68,9 +68,9 @@ async function resolveAllocationTargets(payment: any): Promise<AllocationTarget[
  * (e.g. a non-farmer party payment) — such payments have no beneficiary
  * requirement (see the settle route).
  */
-async function resolveFarmerCode(payment: any): Promise<string | null> {
+async function resolveFarmerCode(db: any, payment: any): Promise<string | null> {
   if (payment.collectionId) {
-    const collection = await prisma.milkCollectionRecord.findUnique({ where: { id: payment.collectionId } });
+    const collection = await db.milkCollectionRecord.findUnique({ where: { id: payment.collectionId } });
     if (collection) return collection.farmerId;
   }
   if (payment.farmerId) return payment.farmerId;
@@ -81,6 +81,8 @@ async function resolveFarmerCode(payment: any): Promise<string | null> {
 }
 
 async function audit(tx: any, fields: any): Promise<void> {
+  // NOTE: no tenantId here on purpose — audit() has no request in scope;
+  // the scoped tx client auto-fills tenantId on this create (see tenant/scoped.ts).
   await tx.auditLogEntry.create({
     data: {
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -92,12 +94,16 @@ async function audit(tx: any, fields: any): Promise<void> {
 
 // GET /api/v1/payments
 paymentsRouter.get('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const payments = await prisma.paymentTransaction.findMany({
+    const payments = await db.paymentTransaction.findMany({
       orderBy: { createdAt: 'desc' },
     });
     return res.json({ success: true, count: payments.length, data: payments });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('payments error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -107,6 +113,8 @@ paymentsRouter.get('/', async (req: Request, res: Response) => {
 // Completed/Simulated payment directly; settlement goes through /:id/settle
 // or the verified webhook.
 paymentsRouter.post('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const {
       transactionRef,
@@ -148,8 +156,9 @@ paymentsRouter.post('/', async (req: Request, res: Response) => {
 
     const assignedRef = transactionRef || `PAY-${crypto.randomUUID()}`;
 
-    const payment = await prisma.paymentTransaction.create({
+    const payment = await db.paymentTransaction.create({
       data: {
+        tenantId,
         transactionRef: assignedRef,
         recipientName,
         partyType,
@@ -173,6 +182,9 @@ paymentsRouter.post('/', async (req: Request, res: Response) => {
       data: payment,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('payments error:', error);
     if (error?.code === 'P2002') {
       return res.status(409).json({ success: false, message: 'This payment reference already exists.' });
@@ -188,12 +200,13 @@ paymentsRouter.post('/', async (req: Request, res: Response) => {
 // Completed payments are NEVER subtracted globally: an allocation only
 // reduces the pending balance of its own farmer and period.
 paymentsRouter.get('/pending-summary', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const collections = await prisma.milkCollectionRecord.findMany({
+    const collections = await db.milkCollectionRecord.findMany({
       select: { farmerId: true, farmerName: true, date: true, period: true, payableAmount: true, quantityLitres: true },
     });
-    const allocations = await prisma.paymentAllocation.findMany();
-    const completedPayments = await prisma.paymentTransaction.findMany({
+    const allocations = await db.paymentAllocation.findMany();
+    const completedPayments = await db.paymentTransaction.findMany({
       where: { status: 'Completed' },
       select: { id: true },
     });
@@ -264,6 +277,9 @@ paymentsRouter.get('/pending-summary', async (req: Request, res: Response) => {
       },
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('payments error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -276,23 +292,25 @@ paymentsRouter.get('/pending-summary', async (req: Request, res: Response) => {
 // so Simulated rows and their zero allocations leave every pending balance
 // untouched. No bank transfer, UTR, or notification is sent.
 paymentsRouter.post('/disburse-all-pending', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
-    const farmers = await prisma.farmer.findMany();
-    const collections = await prisma.milkCollectionRecord.findMany();
-    const allocations = await prisma.paymentAllocation.findMany();
-    const completedPayments = await prisma.paymentTransaction.findMany({
+    const farmers = await db.farmer.findMany();
+    const collections = await db.milkCollectionRecord.findMany();
+    const allocations = await db.paymentAllocation.findMany();
+    const completedPayments = await db.paymentTransaction.findMany({
       where: { status: 'Completed' },
       select: { id: true },
     });
     const completedIds = new Set(completedPayments.map((p: any) => p.id));
-    const existingPayments = await prisma.paymentTransaction.findMany({
+    const existingPayments = await db.paymentTransaction.findMany({
       where: { partyType: 'Farmer' },
     });
 
     const dateStr = new Date().toISOString().split('T')[0];
     const simulations: any[] = [];
 
-    await prisma.$transaction(async (tx: any) => {
+    await db.$transaction(async (tx: any) => {
       for (const f of farmers) {
         const farmerCollections = collections.filter((c: any) => c.farmerId === f.farmerCode || c.farmerId === f.id);
         const totalEarned = farmerCollections.reduce((acc: number, c: any) => acc + c.payableAmount, 0);
@@ -318,6 +336,7 @@ paymentsRouter.post('/disburse-all-pending', async (req: Request, res: Response)
 
           const txn = await tx.paymentTransaction.create({
             data: {
+              tenantId,
               transactionRef: `SIM-PAYOUT-${dateStr}-${f.farmerCode}`,
               recipientName: `${f.name} (${f.farmerCode})`,
               partyType: 'Farmer',
@@ -335,7 +354,7 @@ paymentsRouter.post('/disburse-all-pending', async (req: Request, res: Response)
           // preview covers without settling anything.
           for (const [period] of byPeriod) {
             await tx.paymentAllocation.create({
-              data: { paymentId: txn.id, farmerId: f.farmerCode, period, amount: 0 },
+              data: { tenantId, paymentId: txn.id, farmerId: f.farmerCode, period, amount: 0 },
             });
           }
           simulations.push(txn);
@@ -370,6 +389,9 @@ paymentsRouter.post('/disburse-all-pending', async (req: Request, res: Response)
       simulations,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('payments error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -403,11 +425,13 @@ paymentsRouter.post('/disburse-all-pending', async (req: Request, res: Response)
 // may be re-settled. The provider is the StubProvider unless
 // PAYMENT_PROVIDER is configured — no real money moves on stub.
 paymentsRouter.post('/:id/settle', requirePermission('payments:settle'), async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const { id } = req.params;
     const { provider, providerRef, utr, amount, bankAccountId } = req.body;
 
-    const payment = await prisma.paymentTransaction.findFirst({
+    const payment = await db.paymentTransaction.findFirst({
       where: { OR: [{ id }, { transactionRef: id }] },
     });
     if (!payment) {
@@ -432,12 +456,12 @@ paymentsRouter.post('/:id/settle', requirePermission('payments:settle'), async (
     }
 
     // --- Beneficiary resolution (before any provider call) ---
-    const farmerCode = await resolveFarmerCode(payment);
+    const farmerCode = await resolveFarmerCode(db, payment);
     const requestedAccountId = typeof bankAccountId === 'string' && bankAccountId.trim() ? bankAccountId.trim() : null;
     let beneficiaryAccountId: string | null = null;
     if (farmerCode) {
       if (requestedAccountId) {
-        const account = await prisma.bankAccount.findUnique({ where: { id: requestedAccountId } });
+        const account = await db.bankAccount.findUnique({ where: { id: requestedAccountId } });
         if (!account) {
           return res.status(400).json({ success: false, message: 'The specified bank account does not exist.' });
         }
@@ -452,7 +476,7 @@ paymentsRouter.post('/:id/settle', requirePermission('payments:settle'), async (
         }
         beneficiaryAccountId = account.id;
       } else {
-        const verified = await prisma.bankAccount.findMany({
+        const verified = await db.bankAccount.findMany({
           where: { farmerId: farmerCode, verificationStatus: 'Verified', isActive: true },
         });
         if (verified.length === 0) {
@@ -506,7 +530,7 @@ paymentsRouter.post('/:id/settle', requirePermission('payments:settle'), async (
     // pending-summary only subtracts allocations of Completed payments),
     // and let the verified webhook complete or fail it.
     if (providerResult.status !== 'settled') {
-      const processing = await prisma.$transaction(async (tx: any) => {
+      const processing = await db.$transaction(async (tx: any) => {
         const settlement = await tx.paymentSettlement.upsert({
           where: { paymentId: payment.id },
           update: {
@@ -518,6 +542,7 @@ paymentsRouter.post('/:id/settle', requirePermission('payments:settle'), async (
             bankAccountId: beneficiaryAccountId,
           },
           create: {
+            tenantId,
             settlementRef: `STL-${crypto.randomUUID()}`,
             paymentId: payment.id,
             provider: finalProvider,
@@ -560,7 +585,7 @@ paymentsRouter.post('/:id/settle', requirePermission('payments:settle'), async (
       });
     }
 
-    const result = await prisma.$transaction(async (tx: any) => {
+    const result = await db.$transaction(async (tx: any) => {
       // Upsert (not create): a Failed payment being re-settled already has
       // a Failed settlement row, and re-settling must replace it, not 409.
       const settlement = await tx.paymentSettlement.upsert({
@@ -574,6 +599,7 @@ paymentsRouter.post('/:id/settle', requirePermission('payments:settle'), async (
           bankAccountId: beneficiaryAccountId,
         },
         create: {
+          tenantId,
           settlementRef: `STL-${crypto.randomUUID()}`,
           paymentId: payment.id,
           provider: finalProvider,
@@ -595,11 +621,12 @@ paymentsRouter.post('/:id/settle', requirePermission('payments:settle'), async (
           reconciledAt: new Date(),
         },
       });
-      const targets = await resolveAllocationTargets(payment);
+      const targets = await resolveAllocationTargets(tx, payment);
       const allocations = [];
       for (const target of targets) {
         allocations.push(await tx.paymentAllocation.create({
           data: {
+            tenantId,
             paymentId: payment.id,
             farmerId: target.farmerId,
             period: target.period,
@@ -629,6 +656,9 @@ paymentsRouter.post('/:id/settle', requirePermission('payments:settle'), async (
       allocations: result.allocations,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('payments error:', error);
     if (error?.code === 'P2002') {
       return res.status(409).json({ success: false, message: 'This payment already has a settlement.' });
@@ -659,6 +689,8 @@ function getPaymentProviderName(): string {
 // stuck in Processing); a Failed payment is then re-settled deliberately
 // via /:id/settle, never re-completed by a later webhook.
 paymentsRouter.post('/webhook', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     // Verify FIRST: no log row, no settlement, no state change on failure.
     const verification = verifyPaymentWebhook(req);
@@ -684,7 +716,7 @@ paymentsRouter.post('/webhook', async (req: Request, res: Response) => {
       `EVT-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
     // Replay guard: an already-processed eventId is acknowledged, not re-applied.
-    const existingLog = await prisma.paymentWebhookLog.findUnique({ where: { eventId } });
+    const existingLog = await db.paymentWebhookLog.findFirst({ where: { eventId } });
     if (existingLog && existingLog.status === 'Processed') {
       return res.status(200).json({ success: true, replayed: true, message: 'Webhook event already processed.', eventId });
     }
@@ -720,11 +752,12 @@ paymentsRouter.post('/webhook', async (req: Request, res: Response) => {
     let settledPayment: any = null;
     let failedPayment: any = null;
 
-    await prisma.$transaction(async (tx: any) => {
+    await db.$transaction(async (tx: any) => {
       await tx.paymentWebhookLog.upsert({
         where: { eventId },
         update: { status: 'Processed', payloadJson: JSON.stringify(payload), signatureVerified: true },
         create: {
+          tenantId,
           eventId,
           gateway: verifiedGateway,
           eventType,
@@ -740,7 +773,7 @@ paymentsRouter.post('/webhook', async (req: Request, res: Response) => {
       // is never re-completed by a webhook — it is re-settled deliberately
       // via /:id/settle.
       if (txnRef && indicatesProcessed) {
-        const payment = await tx.paymentTransaction.findUnique({ where: { transactionRef: txnRef } });
+        const payment = await tx.paymentTransaction.findFirst({ where: { transactionRef: txnRef } });
         if (payment && (payment.status === 'Pending' || payment.status === 'Processing')) {
           const settleAmount = payment.amount;
           const settlementRef = `STL-${crypto.randomUUID()}`;
@@ -754,6 +787,7 @@ paymentsRouter.post('/webhook', async (req: Request, res: Response) => {
               status: 'Settled',
             },
             create: {
+              tenantId,
               settlementRef,
               paymentId: payment.id,
               provider: verifiedGateway,
@@ -777,10 +811,11 @@ paymentsRouter.post('/webhook', async (req: Request, res: Response) => {
           // Allocations in the same transaction as the settlement.
           // resolveAllocationTargets reads via the main client; targets are
           // derived from the payment row itself, which is already loaded.
-          const targets = await resolveAllocationTargets(payment);
+          const targets = await resolveAllocationTargets(tx, payment);
           for (const target of targets) {
             await tx.paymentAllocation.create({
               data: {
+                tenantId,
                 paymentId: payment.id,
                 farmerId: target.farmerId,
                 period: target.period,
@@ -801,7 +836,7 @@ paymentsRouter.post('/webhook', async (req: Request, res: Response) => {
       // (A failed event for a Pending payment has no payout in flight, so
       // there is nothing to fail; it is logged only.)
       if (txnRef && indicatesFailed && !indicatesProcessed) {
-        const payment = await tx.paymentTransaction.findUnique({ where: { transactionRef: txnRef } });
+        const payment = await tx.paymentTransaction.findFirst({ where: { transactionRef: txnRef } });
         if (payment && payment.status === 'Processing') {
           await tx.paymentSettlement.upsert({
             where: { paymentId: payment.id },
@@ -812,6 +847,7 @@ paymentsRouter.post('/webhook', async (req: Request, res: Response) => {
               status: 'Failed',
             },
             create: {
+              tenantId,
               settlementRef: `STL-${crypto.randomUUID()}`,
               paymentId: payment.id,
               provider: verifiedGateway,
@@ -843,6 +879,9 @@ paymentsRouter.post('/webhook', async (req: Request, res: Response) => {
       failed: Boolean(failedPayment),
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('payments error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -850,13 +889,17 @@ paymentsRouter.post('/webhook', async (req: Request, res: Response) => {
 
 // GET /api/v1/payments/webhook-logs
 paymentsRouter.get('/webhook-logs', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const logs = await prisma.paymentWebhookLog.findMany({
+    const logs = await db.paymentWebhookLog.findMany({
       take: 20,
       orderBy: { createdAt: 'desc' },
     });
     return res.json({ success: true, data: logs });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('payments error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
