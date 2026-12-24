@@ -50,12 +50,18 @@ iotRouter.get('/stream', (req: Request, res: Response) => {
 
 // GET /api/v1/iot/devices
 // List connected IoT hardware peripherals
+//
+// DEMO-ONLY: the staticDevices below are hardcoded sample data, replace
+// with real data before live use. Each carries demoOnly: true; devices
+// registered in the database (dbDevices) do not. The four sample entries
+// pretend to be ONLINE with live heartbeats — they are not real hardware.
 iotRouter.get('/devices', async (req: Request, res: Response) => {
   try {
     const dbDevices = await prisma.ioTDevice.findMany();
     const staticDevices = [
       {
         id: 'IOT-LACTO-01',
+        demoOnly: true,
         name: 'Milkotronic Lactoscan MCC Combo Analyzer',
         type: 'Ultrasonic Milk Analyzer',
         interface: 'RS232 Serial / USB Bridge',
@@ -66,6 +72,7 @@ iotRouter.get('/devices', async (req: Request, res: Response) => {
       },
       {
         id: 'IOT-SCALE-01',
+        demoOnly: true,
         name: 'Mettler Toledo Digital Platform Load Cell 500kg',
         type: 'Gross Weight Scale',
         interface: 'RS485 Modbus',
@@ -76,6 +83,7 @@ iotRouter.get('/devices', async (req: Request, res: Response) => {
       },
       {
         id: 'IOT-SILO-RTD-A',
+        demoOnly: true,
         name: 'Endress+Hauser Omnigrad RTD Temperature Probe (Silo A)',
         type: 'Thermal Telemetry',
         interface: 'MQTT over Industrial Ethernet',
@@ -86,6 +94,7 @@ iotRouter.get('/devices', async (req: Request, res: Response) => {
       },
       {
         id: 'IOT-SILO-LVL-A',
+        demoOnly: true,
         name: 'VegaPuls 64 Radar Liquid Level Transmitter (Silo A)',
         type: 'Continuous Volume Telemetry',
         interface: 'MQTT over Industrial Ethernet',
@@ -138,7 +147,8 @@ iotRouter.post('/register-device', async (req: Request, res: Response) => {
     broadcastSSE('DEVICE_REGISTERED', device);
     return res.status(201).json({ success: true, message: 'Device registered successfully', data: device });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('iot error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -175,7 +185,8 @@ iotRouter.post('/telemetry', async (req: Request, res: Response) => {
 
     return res.json({ success: true, message: 'Edge telemetry ingested and broadcast to live subscribers' });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('iot error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -324,7 +335,8 @@ iotRouter.post('/lactoscan', async (req: Request, res: Response) => {
       data: collection,
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('iot error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -364,6 +376,7 @@ iotRouter.post('/silo-telemetry', async (req: Request, res: Response) => {
       data: updated,
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('iot error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
