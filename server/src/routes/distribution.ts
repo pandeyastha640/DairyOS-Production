@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { AuthenticatedRequest } from '../middleware/auth';
 
 export const distributionRouter = Router();
@@ -46,6 +46,7 @@ function parseRoute(body: any): { ok: false; message: string } | { ok: true; dat
 async function writeAudit(tx: any, req: AuthenticatedRequest, action: string, recordId: string, description: string): Promise<void> {
   await tx.auditLogEntry.create({
     data: {
+      tenantId: req.tenant!.id,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       userName: req.user?.name || 'System',
       userRole: req.user?.role || '',
@@ -59,6 +60,9 @@ async function writeAudit(tx: any, req: AuthenticatedRequest, action: string, re
 }
 
 function handleError(res: Response, error: any) {
+  if (error?.code === 'P2025') {
+    return res.status(404).json({ success: false, message: 'Record not found.' });
+  }
   if (error?.code === 'P2002') {
     return res.status(409).json({ success: false, message: 'A distribution route with this code already exists.' });
   }
@@ -70,6 +74,7 @@ function handleError(res: Response, error: any) {
 
 // GET /api/v1/distribution — list
 distributionRouter.get('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { status, search } = req.query;
     const where: any = {};
@@ -77,9 +82,12 @@ distributionRouter.get('/', async (req: Request, res: Response) => {
     if (typeof search === 'string' && search.trim()) {
       where.OR = [{ routeCode: { contains: search } }, { routeName: { contains: search } }, { driverName: { contains: search } }];
     }
-    const items = await prisma.distributionRoute.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100 });
+    const items = await db.distributionRoute.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100 });
     res.json({ success: true, count: items.length, data: items });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('distribution error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -87,13 +95,17 @@ distributionRouter.get('/', async (req: Request, res: Response) => {
 
 // GET /api/v1/distribution/:id — by id or route code
 distributionRouter.get('/:id', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const item = await prisma.distributionRoute.findFirst({
+    const item = await db.distributionRoute.findFirst({
       where: { OR: [{ id: req.params.id }, { routeCode: req.params.id }] },
     });
     if (!item) return res.status(404).json({ success: false, message: 'Distribution route not found.' });
     res.json({ success: true, data: item });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('distribution error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -101,11 +113,13 @@ distributionRouter.get('/:id', async (req: Request, res: Response) => {
 
 // POST /api/v1/distribution — create
 distributionRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const parsed = parseRoute(req.body);
     if (!parsed.ok) return res.status(400).json({ success: false, message: parsed.message });
     const d = parsed.data;
-    const item = await prisma.$transaction(async (tx: any) => {
+    const item = await db.$transaction(async (tx: any) => {
       const created = await tx.distributionRoute.create({ data: d });
       await writeAudit(tx, req, 'ROUTE_CREATED', d.routeCode, `Distribution route ${d.routeName} (${d.routeCode}) created; ${d.totalDispatchUnits} units dispatched.`);
       return created;
@@ -118,11 +132,12 @@ distributionRouter.post('/', async (req: AuthenticatedRequest, res: Response) =>
 
 // PUT /api/v1/distribution/:id — update
 distributionRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const parsed = parseRoute(req.body);
     if (!parsed.ok) return res.status(400).json({ success: false, message: parsed.message });
     const d = parsed.data;
-    const item = await prisma.$transaction(async (tx: any) => {
+    const item = await db.$transaction(async (tx: any) => {
       const existing = await tx.distributionRoute.findFirst({
         where: { OR: [{ id: req.params.id }, { routeCode: req.params.id }] },
       });
