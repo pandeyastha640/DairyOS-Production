@@ -12,6 +12,8 @@ import {
   authenticate,
   authorizeApiRequest,
 } from '../server/src/middleware/auth';
+import { resolveTenant } from '../server/src/middleware/tenant';
+import { DEFAULT_TENANT_ID } from '../server/src/tenant';
 import { assertIsolatedTestDatabase } from './assertIsolatedTestDatabase';
 import { encryptTotpSecret, generateTotpCode, generateTotpSecret } from '../server/src/totp';
 
@@ -35,6 +37,11 @@ async function main() {
 
   const app = express();
   app.use(express.json());
+  // Tenant-aware (Phase 3): resolveTenant must run before any route, as
+  // in server/src/index.ts — login and the scoped client require
+  // req.tenant. No tenant is named here, so this resolves to the default
+  // tenant and the seeded rows below belong to it.
+  app.use(resolveTenant);
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1', (req, res, next) =>
     authenticate(req as AuthenticatedRequest, res, () =>
@@ -91,6 +98,7 @@ async function main() {
       if (totpSecret) totpSecrets.set(email, totpSecret);
       const user = await prisma.user.create({
         data: {
+          tenantId: DEFAULT_TENANT_ID,
           email,
           name: `Isolated D7 ${role} Tester`,
           role,
@@ -108,6 +116,7 @@ async function main() {
 
     const order = await prisma.salesOrder.create({
       data: {
+        tenantId: DEFAULT_TENANT_ID,
         orderNumber: `SO-D7-${suffix.slice(0, 8)}`,
         date: '2026-12-21',
         customerName: 'D7 Test Distributor',
