@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
 import { AuthenticatedRequest, authenticate, getClientIp } from '../middleware/auth';
+import { getTenantDb, requireTenant } from '../tenant';
 import { requirePermission } from '../permissions';
 import { isMailConfigured, sendFarmerApprovalEmail } from '../email/mailer';
 import { getSmsProvider, buildFarmerApprovalSms } from '../sms/sms';
@@ -9,6 +9,13 @@ export const farmerRegistrationRouter = Router();
 
 /**
  * Farmer self-registration + consent (see docs/FARMER_REGISTRATION.md).
+ *
+ * TENANCY (Phase 2b): every query runs on the tenant-scoped client for
+ * the tenant resolved from the request (subdomain / /t/<slug>/ prefix /
+ * default). A public registration is stamped with that tenant; admin
+ * review can only ever see and approve requests from the reviewer's own
+ * tenant. Farmer codes restart per tenant: the next code is the count of
+ * farmers IN THIS TENANT + 1, so FARM-001 exists once per tenant.
  *
  * MOUNTING — read before wiring this router in server/src/index.ts:
  * the global `/api/v1` middleware authenticates EVERYTHING under /api/v1
@@ -66,6 +73,11 @@ function bad(res: Response, message: string, status = 400) {
   return res.status(status).json({ success: false, message });
 }
 
+/** Map a scoped-client P2025 (row not in this tenant) to a 404 — never a 403, so no existence leaks. */
+function isNotFound(error: any): boolean {
+  return error?.code === 'P2025';
+}
+
 /** Admin review gate: any role with farmers:write (CEO, COO, Admin, Operations Manager, Procurement Manager). */
 const requireReviewer = [authenticate, requirePermission('farmers:write')];
 
@@ -75,6 +87,11 @@ const REGISTER_WINDOW_MS = 60 * 60 * 1000;
 const REGISTER_MAX = 10;
 const registerAttempts = new Map<string, { count: number; firstAt: number }>();
 
+/**
+ * Next farmer code IN THIS TENANT: the tenant-scoped count + 1, skipping
+ * any code already taken in this tenant. `tx` is the scoped transaction
+ * client, so the count and the lookup never see another tenant's farmers.
+ */
 async function nextFarmerCode(tx: any): Promise<string> {
   let nextCode = (await tx.farmer.count()) + 1;
   let farmerCode = `FARM-${String(nextCode).padStart(3, '0')}`;
@@ -111,6 +128,7 @@ farmerRegistrationRouter.get('/register/consent', (_req: Request, res: Response)
 
 // POST /api/v1/farmer/register — public self-registration.
 // Returns 201 with the stored request (no Farmer, no User, no credentials).
+// The request is stamped with the tenant resolved from this request.
 farmerRegistrationRouter.post('/register', async (req: Request, res: Response) => {
   try {
     const ip = getClientIp(req);
@@ -151,8 +169,11 @@ farmerRegistrationRouter.post('/register', async (req: Request, res: Response) =
       return bad(res, 'The consent statement has changed. Please reload the form and accept the current version.');
     }
 
-    const created = await prisma.farmerRegistration.create({
+    const tenant = requireTenant(req);
+    const db = getTenantDb(req);
+    const created = await db.farmerRegistration.create({
       data: {
+        tenantId: tenant.id,
         name: name.trim(),
         phone: normalizedPhone,
         village: village.trim(),
@@ -183,6 +204,7 @@ farmerRegistrationRouter.post('/register', async (req: Request, res: Response) =
 // ---------------------------------------------------------------------------
 
 // GET /api/v1/farmer/registrations?status=Pending|Approved|Rejected|All
+// Lists ONLY this tenant's registrations.
 farmerRegistrationRouter.get('/registrations', ...requireReviewer, async (req: Request, res: Response) => {
   try {
     const status = typeof req.query.status === 'string' ? req.query.status : 'Pending';
@@ -193,7 +215,8 @@ farmerRegistrationRouter.get('/registrations', ...requireReviewer, async (req: R
       }
       where.status = status;
     }
-    const rows = await prisma.farmerRegistration.findMany({
+    const db = getTenantDb(req);
+    const rows = await db.farmerRegistration.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       take: 100,
@@ -205,10 +228,12 @@ farmerRegistrationRouter.get('/registrations', ...requireReviewer, async (req: R
   }
 });
 
-// GET /api/v1/farmer/registrations/:id
+// GET /api/v1/farmer/registrations/:id — this tenant's row only; another
+// tenant's id is a 404 here, never a 403.
 farmerRegistrationRouter.get('/registrations/:id', ...requireReviewer, async (req: Request, res: Response) => {
   try {
-    const row = await prisma.farmerRegistration.findUnique({ where: { id: req.params.id } });
+    const db = getTenantDb(req);
+    const row = await db.farmerRegistration.findUnique({ where: { id: req.params.id } });
     if (!row) return bad(res, 'Registration not found.', 404);
     return res.json({ success: true, data: row });
   } catch (error: any) {
@@ -218,17 +243,20 @@ farmerRegistrationRouter.get('/registrations/:id', ...requireReviewer, async (re
 });
 
 // POST /api/v1/farmer/registrations/:id/approve
-// Creates the Farmer (next FARM-NNN code) and marks the request Approved.
-// Body { userEmail?: string } — when given, links that EXISTING user to the
-// new farmerCode so the farmer portal works for them. No login credentials
-// are created here: the admin provisions the user's initial password
-// through the existing user-provisioning flow.
+// Creates the Farmer (next FARM-NNN code IN THIS TENANT) and marks the
+// request Approved. Body { userEmail?: string } — when given, links that
+// EXISTING user (in this tenant) to the new farmerCode so the farmer
+// portal works for them. No login credentials are created here: the admin
+// provisions the user's initial password through the existing
+// user-provisioning flow.
 farmerRegistrationRouter.post('/registrations/:id/approve', ...requireReviewer, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { userEmail } = req.body || {};
     const email = typeof userEmail === 'string' && userEmail.trim() ? userEmail.trim().toLowerCase() : null;
+    const tenant = requireTenant(req);
+    const db = getTenantDb(req);
 
-    const result = await prisma.$transaction(async (tx: any) => {
+    const result = await db.$transaction(async (tx: any) => {
       const registration = await tx.farmerRegistration.findUnique({ where: { id: req.params.id } });
       if (!registration) throw { status: 404, message: 'Registration not found.' };
       if (registration.status !== 'Pending') {
@@ -251,6 +279,7 @@ farmerRegistrationRouter.post('/registrations/:id/approve', ...requireReviewer, 
       const farmerCode = await nextFarmerCode(tx);
       const farmer = await tx.farmer.create({
         data: {
+          tenantId: tenant.id,
           farmerCode,
           name: registration.name,
           village: registration.village,
@@ -280,6 +309,7 @@ farmerRegistrationRouter.post('/registrations/:id/approve', ...requireReviewer, 
 
       await tx.auditLogEntry.create({
         data: {
+          tenantId: tenant.id,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           userName: req.user?.name || 'System',
           userRole: req.user?.role || '',
@@ -367,6 +397,9 @@ farmerRegistrationRouter.post('/registrations/:id/approve', ...requireReviewer, 
     if (error?.status && error?.message) {
       return res.status(error.status).json({ success: false, message: error.message });
     }
+    if (isNotFound(error)) {
+      return bad(res, 'Registration not found.', 404);
+    }
     return res.status(500).json({ success: false, message: 'Could not approve the registration. Please retry.' });
   }
 });
@@ -378,7 +411,9 @@ farmerRegistrationRouter.post('/registrations/:id/reject', ...requireReviewer, a
     if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > MAX_REASON) {
       return bad(res, 'A rejection reason is required (max 500 characters).');
     }
-    const updated = await prisma.$transaction(async (tx: any) => {
+    const tenant = requireTenant(req);
+    const db = getTenantDb(req);
+    const updated = await db.$transaction(async (tx: any) => {
       const registration = await tx.farmerRegistration.findUnique({ where: { id: req.params.id } });
       if (!registration) throw { status: 404, message: 'Registration not found.' };
       if (registration.status !== 'Pending') {
@@ -395,6 +430,7 @@ farmerRegistrationRouter.post('/registrations/:id/reject', ...requireReviewer, a
       });
       await tx.auditLogEntry.create({
         data: {
+          tenantId: tenant.id,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           userName: req.user?.name || 'System',
           userRole: req.user?.role || '',
@@ -412,6 +448,9 @@ farmerRegistrationRouter.post('/registrations/:id/reject', ...requireReviewer, a
     console.error('farmerRegistration error:', error);
     if (error?.status && error?.message) {
       return res.status(error.status).json({ success: false, message: error.message });
+    }
+    if (isNotFound(error)) {
+      return bad(res, 'Registration not found.', 404);
     }
     return res.status(500).json({ success: false, message: 'Could not reject the registration. Please retry.' });
   }
