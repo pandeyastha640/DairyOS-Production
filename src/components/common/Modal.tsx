@@ -47,7 +47,7 @@ export const Modal: React.FC<ModalProps> = ({
       >
         <div className="flex items-center justify-between px-6 py-4.5 border-b border-[#ede8df] bg-[#faf8f4]">
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-[#0f2319] tracking-tight">{title}</h3>
+            <h3 className="text-base sm:text-lg font-bold text-[#241710] tracking-tight">{title}</h3>
             {subtitle && <p className="text-xs text-stone-500 mt-0.5">{subtitle}</p>}
           </div>
           <button
