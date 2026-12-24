@@ -1,10 +1,11 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 
 export const metricsRouter = Router();
 
 // GET high-level operations tower metrics aggregated from DB
 metricsRouter.get('/summary', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const [
       totalFarmers,
@@ -14,16 +15,16 @@ metricsRouter.get('/summary', async (req: Request, res: Response) => {
       tanks,
       collections,
     ] = await Promise.all([
-      prisma.farmer.count(),
-      prisma.farmer.count({ where: { status: 'Active' } }),
-      prisma.cattle.count(),
-      prisma.cattle.count({ where: { status: 'Milking' } }),
-      prisma.chillingTank.findMany(),
-      prisma.milkCollectionRecord.findMany(),
+      db.farmer.count(),
+      db.farmer.count({ where: { status: 'Active' } }),
+      db.cattle.count(),
+      db.cattle.count({ where: { status: 'Milking' } }),
+      db.chillingTank.findMany(),
+      db.milkCollectionRecord.findMany(),
     ]);
 
     // Herd production estimate
-    const milkingHerd = await prisma.cattle.findMany({ where: { status: 'Milking' } });
+    const milkingHerd = await db.cattle.findMany({ where: { status: 'Milking' } });
     const herdDailyYieldLitres = Math.round(milkingHerd.reduce((acc, c) => acc + c.milkYieldLPerDay, 0));
 
     // Procurement volume
@@ -60,6 +61,9 @@ metricsRouter.get('/summary', async (req: Request, res: Response) => {
       },
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('metrics error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
