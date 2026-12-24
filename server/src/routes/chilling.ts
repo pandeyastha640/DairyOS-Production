@@ -24,7 +24,8 @@ chillingRouter.get('/tanks', async (req: Request, res: Response) => {
       data: tanks,
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('chilling error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -212,6 +213,7 @@ chillingRouter.get('/reconciliation', async (req: Request, res: Response) => {
       },
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('chilling error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
