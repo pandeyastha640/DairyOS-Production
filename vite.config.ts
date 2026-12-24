@@ -13,8 +13,11 @@ export default defineConfig(({mode}) => {
     resolve: {
       alias: {
         ...(staticDemo ? {
-          '../data/mockDairyData': path.resolve(import.meta.dirname, 'src/data/staticDemoData.ts'),
-          './data/mockDairyData': path.resolve(import.meta.dirname, 'src/data/staticDemoData.ts'),
+          // Static demo mode used to alias mockDairyData to a separate
+          // staticDemoData.ts, which was deleted (dead code, zero imports).
+          // Point the alias at the real mock data module instead.
+          '../data/mockDairyData': path.resolve(import.meta.dirname, 'src/data/mockDairyData.ts'),
+          './data/mockDairyData': path.resolve(import.meta.dirname, 'src/data/mockDairyData.ts'),
         } : {}),
         '@': path.resolve(import.meta.dirname, '.'),
       },
