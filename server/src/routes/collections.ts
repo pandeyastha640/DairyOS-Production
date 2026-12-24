@@ -1,11 +1,12 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { PRICING_VERSION, calculateMilkRate, calculatePayable, loadPricingParams } from '../pricing';
 
 export const collectionsRouter = Router();
 
 // GET all collections with date and shift filter
 collectionsRouter.get('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { date, shift, centre } = req.query;
     const where: any = {};
@@ -22,7 +23,7 @@ collectionsRouter.get('/', async (req: Request, res: Response) => {
       where.centre = centre;
     }
 
-    const collections = await prisma.milkCollectionRecord.findMany({
+    const collections = await db.milkCollectionRecord.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       take: 100,
@@ -42,6 +43,9 @@ collectionsRouter.get('/', async (req: Request, res: Response) => {
       data: collections,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('collections error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -49,6 +53,8 @@ collectionsRouter.get('/', async (req: Request, res: Response) => {
 
 // POST record new milk collection (Atomic Transaction)
 collectionsRouter.post('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const {
       farmerId,
@@ -94,7 +100,7 @@ collectionsRouter.post('/', async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: 'Collection request identifier is invalid.' });
     }
 
-    const farmer = await prisma.farmer.findUnique({
+    const farmer = await db.farmer.findFirst({
       where: { farmerCode: farmerId },
     });
 
@@ -105,7 +111,7 @@ collectionsRouter.post('/', async (req: Request, res: Response) => {
     // Pricing comes from the ONE shared versioned module (server/src/pricing.ts,
     // re-exporting src/services/pricing.ts); effective params are the seeded
     // defaults overridden by `pricing.*` SystemSetting keys (cached <= 60s).
-    const pricingParams = await loadPricingParams();
+    const pricingParams = await loadPricingParams(tenantId);
     const { ratePerLitre: rate, quality } = calculateMilkRate(
       { fat: f, snf: s, temperatureC: t },
       pricingParams,
@@ -118,7 +124,7 @@ collectionsRouter.post('/', async (req: Request, res: Response) => {
       ? `CC-01-${requestId}`
       : `CC-01-${now.getHours()}H-${Math.floor(100 + Math.random() * 900)}`;
     const idempotencyKey = requestId || collectionCode;
-    const existingRequest = await prisma.milkCollectionRecord.findUnique({ where: { collectionCode } });
+    const existingRequest = await db.milkCollectionRecord.findFirst({ where: { collectionCode } });
     if (existingRequest) {
       const sameSubmission = existingRequest.farmerId === farmer.farmerCode
         && existingRequest.date === collectionDate
@@ -135,10 +141,11 @@ collectionsRouter.post('/', async (req: Request, res: Response) => {
     }
 
     // Atomic transaction execution
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await db.$transaction(async (tx) => {
       // 1. Create Collection Record
       const collection = await tx.milkCollectionRecord.create({
         data: {
+          tenantId,
           collectionCode,
           farmerId: farmer.farmerCode,
           farmerName: farmer.name,
@@ -164,6 +171,7 @@ collectionsRouter.post('/', async (req: Request, res: Response) => {
       if (payableAmount > 0) {
         await tx.paymentTransaction.create({
           data: {
+            tenantId,
             transactionRef: `TXN-AUTO-${collection.collectionCode}`,
             recipientName: `${farmer.name} (${farmer.farmerCode})`,
             partyType: 'Farmer',
@@ -198,6 +206,7 @@ collectionsRouter.post('/', async (req: Request, res: Response) => {
       // 4. Log Audit Trail
       await tx.auditLogEntry.create({
         data: {
+          tenantId,
           timestamp: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           userName: 'System Collection Service',
           userRole: 'Field Staff',
@@ -216,6 +225,9 @@ collectionsRouter.post('/', async (req: Request, res: Response) => {
 
     res.status(201).json({ success: true, data: result });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('collections error:', error);
     if (error?.code === 'P2002') {
       return res.status(409).json({ success: false, message: 'This collection may already be recorded. Refresh the history before retrying.' });
