@@ -1,8 +1,8 @@
 # DairyOS Enterprise Dairy ERP — production build copy
 
-DairyOS is a React and TypeScript dairy ERP with an Express API and Prisma persistence. It contains 20 management screens covering collection, quality, chilling, processing, herd and farmer records, inventory, sales, payments, reporting, AI and administration. **This directory is a fresh copy (no git history) built from the R1-rectified clone for production use — see [PRODUCTION_READINESS_REPORT.md](PRODUCTION_READINESS_REPORT.md) for the honest verdict: what is done and verified, and what still needs the owner (merchant credentials, SMTP credentials, CA sign-off, a PostgreSQL rehearsal, an independent security review).** The original R1 clone is untouched in `~/workspace/erp-dairy-local/`; nothing here has been pushed to GitHub or deployed anywhere.
+DairyOS is a React and TypeScript dairy ERP with an Express API and Prisma persistence. It contains 20 management screens covering collection, quality, chilling, processing, herd and farmer records, inventory, sales, payments, reporting, AI and administration. **This directory is a fresh copy (no git history) built from the R1-rectified clone for production use — see [PRODUCTION_READINESS_REPORT.md](PRODUCTION_READINESS_REPORT.md) for the honest verdict: what is done and verified, and what still needs the owner (merchant credentials, SMTP credentials, CA sign-off, a PostgreSQL rehearsal, an independent security review).** The original R1 clone is untouched in `~/workspace/erp-dairy-local/`; the repo is on GitHub at https://github.com/pandeyastha640/DairyOS-Production and is not deployed anywhere. **One verdict: code-complete, external gates open, pilot/demo-ready only — NOT production-ready for live use.** New here? Start at [docs/START_HERE.md](docs/START_HERE.md) for the doc order and what is legacy.
 
-## R1 rectification (2026-12-20, local only — not pushed)
+## R1 rectification (2026-12-20, local only)
 
 The 7 R0 production blockers were fixed in this clone and verified live
 (`FINAL_ERP_CHECK_REPORT.md`): one SQLite local / PostgreSQL production
@@ -21,7 +21,7 @@ passes, `test:security` / `test:demo-workflow` / `test:phases` (39/39)
 pass. Prisma engine binaries may need a manual download on this
 network — see "Prisma engine binaries (fresh clones)" below.
 
-## R2 production build (2026-12-20, this copy — not pushed, not deployed)
+## R2 production build (2026-12-20, this copy — not deployed)
 
 Built from the R1 clone in this separate directory: real payment-provider
 adapters (RazorpayX + Cashfree, credentials still required — nothing is
@@ -31,7 +31,7 @@ farmer self-registration + consent with admin approval, API-first
 DairyERPContext with cross-page refresh, PostgreSQL backup/restore/
 migrate scripts + rehearsal runbook (rehearsal NOT run here — no Docker),
 Node 20.19 pinned, env/hardening audit, deployment docs, and a live
-smoke script (`scripts/live_smoke_check.sh`, 29/29 checks). Full
+smoke script (`scripts/live_smoke_check.sh`, 89/89 checks). Full
 per-item status: [PRODUCTION_READINESS_REPORT.md](PRODUCTION_READINESS_REPORT.md).
 
 ## R3 follow-ups (2026-12-20, same day)
@@ -43,11 +43,11 @@ Failed`) completed by the verified webhook. Also added:
 registration-approval notifications (SMTP email + MSG91 SMS, both
 unactivated — credentials still required) and a first-admin provisioning
 script (`npm run provision:admin`, env-only credentials, `--dry-run`).
-The live smoke script now covers all of it (**60/60 checks**). The five
+The live smoke script now covers all of it (**89/89 checks**). The five
 external gates (payment credentials, SMTP credentials, CA GST sign-off,
 PostgreSQL rehearsal, independent security review) are unchanged.
 
-## Repository and planning
+## Repository and planning (legacy docs — see [docs/START_HERE.md](docs/START_HERE.md) §8)
 
 - [Architecture graph](docs/modernization/ARCHITECTURE_GRAPH.md)
 - [Feature matrix for all 20 screens and future clients](docs/modernization/FEATURE_MATRIX.md)
@@ -100,14 +100,51 @@ behaviour. Do not commit the downloaded binaries.
    npm ci --legacy-peer-deps
    ```
 
-2. Create a local environment and generate a unique development JWT secret:
+2. Create a local environment:
 
    ```bash
    cp .env.example .env
-   openssl rand -hex 32
    ```
 
-   Set `JWT_SECRET` in `.env`. The default database URL uses an ignored local SQLite file (`prisma/local.db`); the tracked `prisma/dev.db` is sample data and should not be used for tests or production. Leave demo auth disabled unless you explicitly need a local role-switch demo. To create sample accounts, set a separate `SEED_DEMO_PASSWORD` before running the seed.
+   `.env.example` ships a labelled local-dev-only `JWT_SECRET` — generate
+   your own with `openssl rand -hex 32` if you prefer. Demo auth is
+   enabled in the template (`DEMO_AUTH_ENABLED="true"`) so the seeded
+   demo accounts can log in locally; never enable it on a deployed
+   server. The default database URL uses an ignored local SQLite file
+   (`prisma/local.db`); the tracked `prisma/dev.db` is sample data and
+   should not be used for tests or production. `SEED_DEMO_PASSWORD` is
+   already set in the template (`ABCD123` — see "Demo accounts" below).
+   **Never copy this workspace's `.env` to production** — production
+   uses `.env.production.example` as its template, with its own fresh
+   secrets.
+
+### Demo accounts (local dev only)
+
+After `npm run seed` with `SEED_DEMO_PASSWORD` set, log in with any of
+these — the password is `ABCD123` for all of them:
+
+- `ceo@dairyos.enterprise` — CEO (Vikramaditya Singhania)
+- `operations.manager@dairyos.enterprise` — Operations Manager (Dhaval Shah)
+- `procurement.manager@dairyos.enterprise` — Procurement Manager (Kishan Patel)
+- `finance.manager@dairyos.enterprise` — Finance Manager (Priya Sharma)
+- `field.staff@dairyos.enterprise` — Field Staff (Vikram Joshi)
+- `admin@dairyos.enterprise` — System Administrator
+
+These accounts must never exist in a production database. The first
+production admin is provisioned instead with `npm run provision:admin`
+(env-only `PROVISION_ADMIN_*` credentials, `--dry-run` first — see
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) §4).
+
+### Codespaces
+
+1. On GitHub ([pandeyastha640/DairyOS-Production](https://github.com/pandeyastha640/DairyOS-Production)),
+   create a codespace on `main` — setup runs automatically
+   (`postCreateCommand` installs, pushes the schema, generates the
+   Prisma client and seeds the demo accounts).
+2. Start the API and web client in two terminals: `npm run server`
+   (terminal 1) and `npm run dev` (terminal 2).
+3. Open the forwarded port **3000** and log in with a demo account
+   (password `ABCD123`).
 
 3. Initialize the local schema and optional sample data:
 
@@ -145,7 +182,7 @@ Legacy Playwright QA scripts under `scripts/` also perform operational mutations
 ## Database
 
 SQLite is the local/dev provider (`DATABASE_URL=file:./local.db`,
-migration `prisma/migrations/0001_init/migration.sql`, all 36 models).
+migration `prisma/migrations/0001_init/migration.sql`, all 39 models).
 PostgreSQL 16 is the production provider: switch the Prisma provider to
 `postgresql`, generate/apply the Postgres migration, and deploy with
 `docker compose -f docker-compose.yml -f docker-compose.postgres.yml
