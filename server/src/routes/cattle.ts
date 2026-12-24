@@ -28,7 +28,8 @@ cattleRouter.get('/', async (req: Request, res: Response) => {
       data: cattle,
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('cattle error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -70,7 +71,8 @@ cattleRouter.post('/', async (req: Request, res: Response) => {
 
     res.status(201).json({ success: true, data: newCow });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('cattle error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -91,7 +93,8 @@ cattleRouter.get('/reproduction', async (req: Request, res: Response) => {
 
     res.json({ success: true, count: records.length, data: records });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('cattle error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -151,7 +154,8 @@ cattleRouter.post('/reproduction', async (req: Request, res: Response) => {
       },
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('cattle error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -172,7 +176,8 @@ cattleRouter.get('/vaccinations', async (req: Request, res: Response) => {
 
     res.json({ success: true, count: records.length, data: records });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('cattle error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -215,6 +220,7 @@ cattleRouter.post('/vaccinations', async (req: Request, res: Response) => {
       data: record,
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('cattle error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
