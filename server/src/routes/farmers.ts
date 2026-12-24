@@ -38,7 +38,8 @@ farmersRouter.get('/', async (req: Request, res: Response) => {
       data: farmers,
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('farmers error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -61,7 +62,8 @@ farmersRouter.get('/:code', async (req: Request, res: Response) => {
 
     res.json({ success: true, data: farmer });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('farmers error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -111,6 +113,7 @@ farmersRouter.post('/', async (req: Request, res: Response) => {
 
     res.status(201).json({ success: true, data: newFarmer });
   } catch (error: any) {
+    console.error('farmers error:', error);
     if (error?.code === 'P2002') {
       return res.status(409).json({ success: false, message: 'A farmer with this identifier already exists. Refresh and retry.' });
     }
