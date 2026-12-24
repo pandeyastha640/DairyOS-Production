@@ -42,7 +42,8 @@ collectionsRouter.get('/', async (req: Request, res: Response) => {
       data: collections,
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('collections error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -215,6 +216,7 @@ collectionsRouter.post('/', async (req: Request, res: Response) => {
 
     res.status(201).json({ success: true, data: result });
   } catch (error: any) {
+    console.error('collections error:', error);
     if (error?.code === 'P2002') {
       return res.status(409).json({ success: false, message: 'This collection may already be recorded. Refresh the history before retrying.' });
     }
