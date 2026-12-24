@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { AuthenticatedRequest } from '../middleware/auth';
 
 export const productsRouter = Router();
@@ -39,6 +39,7 @@ function parseProduct(body: any): { ok: false; message: string } | { ok: true; d
 async function writeAudit(tx: any, req: AuthenticatedRequest, action: string, recordId: string, description: string): Promise<void> {
   await tx.auditLogEntry.create({
     data: {
+      tenantId: req.tenant!.id,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       userName: req.user?.name || 'System',
       userRole: req.user?.role || '',
@@ -52,6 +53,9 @@ async function writeAudit(tx: any, req: AuthenticatedRequest, action: string, re
 }
 
 function handleError(res: Response, error: any) {
+  if (error?.code === 'P2025') {
+    return res.status(404).json({ success: false, message: 'Record not found.' });
+  }
   if (error?.code === 'P2002') {
     return res.status(409).json({ success: false, message: 'A product with this SKU already exists.' });
   }
@@ -63,6 +67,7 @@ function handleError(res: Response, error: any) {
 
 // GET /api/v1/products — list
 productsRouter.get('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { category, search } = req.query;
     const where: any = {};
@@ -70,9 +75,12 @@ productsRouter.get('/', async (req: Request, res: Response) => {
     if (typeof search === 'string' && search.trim()) {
       where.OR = [{ sku: { contains: search } }, { name: { contains: search } }];
     }
-    const items = await prisma.productMaster.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100 });
+    const items = await db.productMaster.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100 });
     res.json({ success: true, count: items.length, data: items });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('products error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -80,13 +88,17 @@ productsRouter.get('/', async (req: Request, res: Response) => {
 
 // GET /api/v1/products/:id — by id or SKU
 productsRouter.get('/:id', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const item = await prisma.productMaster.findFirst({
+    const item = await db.productMaster.findFirst({
       where: { OR: [{ id: req.params.id }, { sku: req.params.id }] },
     });
     if (!item) return res.status(404).json({ success: false, message: 'Product not found.' });
     res.json({ success: true, data: item });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('products error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -94,11 +106,13 @@ productsRouter.get('/:id', async (req: Request, res: Response) => {
 
 // POST /api/v1/products — create
 productsRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const parsed = parseProduct(req.body);
     if (!parsed.ok) return res.status(400).json({ success: false, message: parsed.message });
     const d = parsed.data;
-    const item = await prisma.$transaction(async (tx: any) => {
+    const item = await db.$transaction(async (tx: any) => {
       const created = await tx.productMaster.create({ data: d });
       await writeAudit(tx, req, 'PRODUCT_CREATED', d.sku, `Product ${d.name} (${d.sku}) created at ₹${d.sellingPrice}.`);
       return created;
@@ -111,11 +125,12 @@ productsRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
 
 // PUT /api/v1/products/:id — update
 productsRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const parsed = parseProduct(req.body);
     if (!parsed.ok) return res.status(400).json({ success: false, message: parsed.message });
     const d = parsed.data;
-    const item = await prisma.$transaction(async (tx: any) => {
+    const item = await db.$transaction(async (tx: any) => {
       const existing = await tx.productMaster.findFirst({
         where: { OR: [{ id: req.params.id }, { sku: req.params.id }] },
       });
