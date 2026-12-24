@@ -285,7 +285,7 @@ export const DistributionPage: React.FC<DistributionPageProps> = ({ routes, onAd
                 <div className="w-full h-2 bg-cream-100 rounded-full overflow-hidden border border-[#ede8df]">
                   <div
                     className={`h-full transition-all duration-500 ${
-                      route.status === 'Delayed' ? 'bg-amber-500' : 'bg-emerald-600'
+                      route.status === 'Delayed' ? 'bg-amber-500' : 'bg-forest-600'
                     }`}
                     style={{ width: `${completionPct}%` }}
                   />
@@ -296,7 +296,7 @@ export const DistributionPage: React.FC<DistributionPageProps> = ({ routes, onAd
               <div className="flex items-center justify-between pt-3 border-t border-[#ede8df] text-xs font-mono">
                 <span className="text-stone-500">Returns: {route.returnUnits} u</span>
                 <span className="text-stone-600">Diesel/Driver: ₹{route.logisticsCost}</span>
-                <span className="font-bold text-emerald-800 text-sm">₹{route.revenueGenerated.toLocaleString()}</span>
+                <span className="font-bold text-forest-800 text-sm">₹{route.revenueGenerated.toLocaleString()}</span>
               </div>
             </div>
           );
