@@ -52,9 +52,9 @@ export const SalesPage: React.FC<SalesPageProps> = ({ orders, onAddOrder }) => {
   };
 
   const channelDonutSlices = [
-    { label: 'Distributor Network', value: channelSales.Distributor, color: '#1b4332' },
-    { label: 'Institutional / Horeca', value: channelSales.Horeca, color: '#2d6a4f' },
-    { label: 'Retail Supermarket', value: channelSales.Retail, color: '#52b788' },
+    { label: 'Distributor Network', value: channelSales.Distributor, color: '#8a3413' },
+    { label: 'Institutional / Horeca', value: channelSales.Horeca, color: '#b4471f' },
+    { label: 'Retail Supermarket', value: channelSales.Retail, color: '#c59b27' },
     { label: 'Farm Direct Consumer', value: channelSales.Direct, color: '#c59b27' },
   ];
 
@@ -299,7 +299,7 @@ export const SalesPage: React.FC<SalesPageProps> = ({ orders, onAddOrder }) => {
           </div>
           <AreaTrendChart
             data={activeSalesTrend}
-            primaryColor="#1b4332"
+            primaryColor="#8a3413"
             primaryLabel="Daily Gross Sales"
             unit="₹"
             height={160}
