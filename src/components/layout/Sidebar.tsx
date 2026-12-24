@@ -104,21 +104,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
   })).filter((grp) => grp.items.length > 0);
   return (
     <aside
-      className={`fixed top-0 bottom-0 left-0 z-30 flex flex-col bg-white border-r border-[#d9e3dd] transition-all duration-300 select-none shadow-[2px_0_12px_rgba(22,61,43,0.035)] ${
+      className={`fixed top-0 bottom-0 left-0 z-30 flex flex-col bg-[#fffdf8] border-r border-[#e5d9c3] transition-all duration-300 select-none shadow-[2px_0_12px_rgba(74,46,27,0.06)] ${
         collapsed ? 'w-[72px]' : 'w-64'
       }`}
     >
       {/* Brand Header */}
-      <div className="h-16 flex items-center justify-between px-4 border-b border-white/80 shrink-0 bg-white">
+      <div className="h-16 flex items-center justify-between px-4 border-b border-[#ead9c2] shrink-0 bg-[#fffdf8]">
         {!collapsed ? (
           <div className="flex items-center gap-3 overflow-hidden">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2d6a4f] via-[#1b4332] to-[#0d2818] flex items-center justify-center text-white font-bold text-sm shadow-[0_4px_14px_rgba(27,67,50,0.35),inset_0_1px_2px_rgba(255,255,255,0.4)] shrink-0 transition-transform duration-300 hover:rotate-3 hover:scale-105">
-              <Milk className="w-5 h-5 text-emerald-100" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#b4471f] via-[#8a3413] to-[#2e1f14] flex items-center justify-center text-white font-bold text-sm shadow-[0_4px_14px_rgba(27,67,50,0.35),inset_0_1px_2px_rgba(255,255,255,0.4)] shrink-0 transition-transform duration-300 hover:rotate-3 hover:scale-105">
+              <Milk className="w-5 h-5 text-gold-100" />
             </div>
             <div className="truncate">
-              <div className="text-base font-bold text-[#0f2319] tracking-tight leading-none flex items-center gap-1.5 font-sans">
+              <div className="text-base font-bold text-[#241710] tracking-tight leading-none flex items-center gap-1.5 font-sans">
                 <span>DairyOS</span>
-                <span className="w-2 h-2 rounded-full bg-[#52b788] shadow-[0_0_8px_#52b788]" />
+                <span className="w-2 h-2 rounded-full bg-[#c59b27] shadow-[0_0_8px_#c59b27]" />
               </div>
               <div className="text-[10px] text-stone-500 font-mono mt-0.5 tracking-wider uppercase font-semibold">
                 {import.meta.env.VITE_DEMO_MODE === 'true' ? 'Browser Sample Demo' : 'Enterprise Workspace'}
@@ -127,7 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ) : (
           <div className="mx-auto">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2d6a4f] to-[#1b4332] flex items-center justify-center text-white font-bold text-sm shadow-[0_4px_12px_rgba(27,67,50,0.3)] transition-transform duration-300 hover:scale-105">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#b4471f] to-[#8a3413] flex items-center justify-center text-white font-bold text-sm shadow-[0_4px_12px_rgba(27,67,50,0.3)] transition-transform duration-300 hover:scale-105">
               <Milk className="w-5 h-5" />
             </div>
           </div>
@@ -135,7 +135,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <button
           onClick={onToggleCollapse}
-          className="p-1.5 rounded-lg text-stone-400 hover:text-[#1b4332] hover:bg-white/80 transition-all cursor-pointer shadow-2xs"
+          className="p-1.5 rounded-lg text-stone-400 hover:text-[#8a3413] hover:bg-white/80 transition-all cursor-pointer shadow-2xs"
           title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
           aria-label={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
         >
@@ -164,23 +164,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   title={collapsed ? `${item.number} ${translate(language, item.label)}` : undefined}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors duration-150 text-left relative group cursor-pointer  ${
                     isActive
-                      ? 'bg-[#e8f3ec] text-[#163d2b] font-semibold border border-[#bed8c9]'
-                      : 'text-stone-600 hover:text-[#0f2319] hover:bg-[#f0f5f2]'
+                      ? 'bg-[#f7ead6] text-[#4a2e1b] font-semibold border border-[#e8d3ae]'
+                      : 'text-stone-600 hover:text-[#241710] hover:bg-[#fdf3e3]'
                   }`}
                 >
+                  {/* Gold active marker — the selected module is unmistakable */}
+                  {isActive && (
+                    <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-full bg-[#c59b27]" />
+                  )}
                   <Icon
                     className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                      isActive ? 'text-[#1b4332] ' : 'text-stone-400 group-hover:text-[#2d6a4f] '
+                      isActive ? 'text-[#b4471f] ' : 'text-stone-400 group-hover:text-[#b4471f] '
                     }`}
                   />
 
                   {!collapsed && (
                     <div className="flex-1 flex items-center justify-between min-w-0">
-                      <div className="flex items-center gap-2 truncate">
-                        <span className={`text-[10px] font-mono shrink-0 ${isActive ? 'text-[#2d6a4f] font-semibold' : 'text-stone-400'}`}>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`text-[10px] font-mono shrink-0 ${isActive ? 'text-[#b4471f] font-semibold' : 'text-stone-400'}`}>
                           {item.number}
                         </span>
-                        <span className="truncate">{translate(language, item.label)}</span>
+                        {/* Labels wrap instead of truncating (2026-12-24 revamp:
+                            "Farmers & Procurement" used to read "Farmers & Procure…"). */}
+                        <span className="leading-snug">{translate(language, item.label)}</span>
                       </div>
                       {item.badge && (
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold shrink-0 bg-[#fbf7ec] text-[#855e16] border border-[#f0e2bd] shadow-2xs">
@@ -201,12 +207,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {!collapsed ? (
         <div className="p-3.5 border-t border-[#ede8df] bg-[#faf8f4] text-xs text-stone-500">
           <div className="flex items-center justify-between font-mono text-[10px] mb-1">
-            <span className="font-bold text-[#0f2319] flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#2d6a4f]" />
+            <span className="font-bold text-[#241710] flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#b4471f]" />
               DairyOS Demo
             </span>
-            <span className="text-[#1b4332] flex items-center gap-1 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2d6a4f] animate-pulse" />
+            <span className="text-[#8a3413] flex items-center gap-1 font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#b4471f] animate-pulse" />
               LOCAL
             </span>
           </div>
@@ -214,7 +220,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       ) : (
         <div className="p-2.5 border-t border-[#ede8df] flex justify-center bg-[#faf8f4]">
-          <span className="w-2 h-2 rounded-full bg-[#2d6a4f]" title="Operational Online" />
+          <span className="w-2 h-2 rounded-full bg-[#b4471f]" title="Operational Online" />
         </div>
       )}
     </aside>
