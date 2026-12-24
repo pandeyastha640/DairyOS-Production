@@ -82,7 +82,7 @@ export const MilkCollectionPage: React.FC<MilkCollectionPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="border-b border-[#d9e3dd] pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="border-b border-[#e5d9c3] pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-[26px] font-semibold tracking-tight text-forest-950 font-sans">
             Milk Collection
