@@ -31,6 +31,23 @@ at the end of this document all pass.
   `docker compose down -v` **destroys the database** — never run it
   against a live stack.
 
+### Multi-tenancy / tenant hosting
+
+One deployment serves many companies (tenants) from a single shared
+database — see `docs/TENANCY.md` for the isolation design. Each tenant
+is reached either by subdomain (`<slug>.erp.yourdomain.example`) or by
+the path fallback (`https://erp.yourdomain.example/t/<slug>/`). The
+subdomain form needs **wildcard DNS** (`*.erp.yourdomain.example` → the
+host) **and a wildcard TLS certificate** (`*.erp.yourdomain.example`)
+on the TLS terminator, so every tenant subdomain is covered without a
+per-tenant certificate; the path fallback needs neither — it works on
+the bare domain with its normal certificate. Either way the API
+itself is unchanged: tenant resolution is by subdomain first, then
+path prefix, then the default tenant, and the login page shows which
+company a URL belongs to. Set `TENANT_BASE_DOMAIN` to the deployment's
+base domain (default `erp.example.com`); dev / no-DNS customers use
+the `/t/<slug>/` path form.
+
 ## 2. Prerequisites
 
 - Docker Engine + Docker Compose v2 on the deployment host.
