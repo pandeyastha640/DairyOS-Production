@@ -13,11 +13,36 @@ salesRouter.get('/orders', async (req: Request, res: Response) => {
     });
     return res.json({ success: true, count: orders.length, data: orders });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('sales error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
 // POST /api/v1/sales/orders
+// Validation is fail-closed: quantities/rates must be finite positive
+// numbers (a NaN from Number() coercion is 400, never 500); `date` must be
+// YYYY-MM-DD; `channel`, `paymentStatus` and `fulfillmentStatus` must be
+// values the app actually uses; and the total is ALWAYS computed server-
+// side as quantityUnits * unitRate — a client-supplied totalAmount is
+// ignored and can never override it.
+const SALES_CHANNELS = [
+  'Distributor',
+  'Retail',
+  'Retail Supermarket',
+  'Direct',
+  'Direct Consumer',
+  'Online',
+  'Wholesale',
+  'Institutional / Horeca',
+] as const;
+const SALES_PAYMENT_STATUSES = ['Pending', 'Paid', 'Partially Paid'] as const;
+const SALES_FULFILLMENT_STATUSES = [
+  'Pending Dispatch',
+  'Dispatched',
+  'Dispatched / In Transit',
+  'Delivered',
+] as const;
+
 salesRouter.post('/orders', async (req: Request, res: Response) => {
   try {
     const {
@@ -28,20 +53,60 @@ salesRouter.post('/orders', async (req: Request, res: Response) => {
       product,
       quantityUnits,
       unitRate,
-      totalAmount,
       paymentStatus = 'Pending',
       fulfillmentStatus = 'Pending Dispatch',
     } = req.body;
 
-    if (!customerName || !product || !quantityUnits || !unitRate) {
+    if (typeof customerName !== 'string' || !customerName.trim() || typeof product !== 'string' || !product.trim()) {
       return res.status(400).json({
         success: false,
         message: 'Missing mandatory sales order fields: customerName, product, quantityUnits, unitRate',
       });
     }
 
+    const parsedQuantity = Number(quantityUnits);
+    const parsedRate = Number(unitRate);
+    if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0 || !Number.isFinite(parsedRate) || parsedRate <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'quantityUnits and unitRate must be positive numbers.',
+      });
+    }
+
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+      return res.status(400).json({
+        success: false,
+        message: 'date must use YYYY-MM-DD.',
+      });
+    }
+    if (typeof channel !== 'string' || !(SALES_CHANNELS as readonly string[]).includes(channel)) {
+      return res.status(400).json({
+        success: false,
+        message: `channel must be one of: ${SALES_CHANNELS.join(', ')}.`,
+      });
+    }
+    if (typeof paymentStatus !== 'string' || !(SALES_PAYMENT_STATUSES as readonly string[]).includes(paymentStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: `paymentStatus must be one of: ${SALES_PAYMENT_STATUSES.join(', ')}.`,
+      });
+    }
+    if (typeof fulfillmentStatus !== 'string' || !(SALES_FULFILLMENT_STATUSES as readonly string[]).includes(fulfillmentStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: `fulfillmentStatus must be one of: ${SALES_FULFILLMENT_STATUSES.join(', ')}.`,
+      });
+    }
+    if (orderNumber !== undefined && typeof orderNumber !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'orderNumber must be text.',
+      });
+    }
+
     const assignedOrderNumber = orderNumber || `SO-${Date.now().toString().slice(-6)}`;
-    const calculatedTotal = totalAmount ? Number(totalAmount) : Number(quantityUnits) * Number(unitRate);
+    // Server-computed total: any client-supplied totalAmount is ignored.
+    const calculatedTotal = parsedQuantity * parsedRate;
 
     const order = await prisma.salesOrder.create({
       data: {
@@ -50,8 +115,8 @@ salesRouter.post('/orders', async (req: Request, res: Response) => {
         customerName,
         channel,
         product,
-        quantityUnits: Number(quantityUnits),
-        unitRate: Number(unitRate),
+        quantityUnits: parsedQuantity,
+        unitRate: parsedRate,
         totalAmount: calculatedTotal,
         paymentStatus,
         fulfillmentStatus,
@@ -79,7 +144,8 @@ salesRouter.post('/orders', async (req: Request, res: Response) => {
       data: order,
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('sales error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -267,7 +333,8 @@ salesRouter.get('/orders/:id/invoice', async (req: Request, res: Response) => {
       data: invoicePayload,
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('sales error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -399,7 +466,8 @@ salesRouter.patch(
         },
       });
     } catch (error: any) {
-      return res.status(500).json({ success: false, message: error.message });
+      console.error('sales error:', error);
+      return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
     }
   },
 );
@@ -488,9 +556,10 @@ salesRouter.patch('/orders/:id/dispatch', async (req: AuthenticatedRequest, res:
       data: result.dispatched,
     });
   } catch (error: any) {
+    console.error('sales error:', error);
     if (error?.statusCode === 409 || error?.message === 'insufficient stock') {
       return res.status(409).json({ success: false, message: 'insufficient stock' });
     }
-    return res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
