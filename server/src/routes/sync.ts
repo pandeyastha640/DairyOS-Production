@@ -265,7 +265,8 @@ syncRouter.post('/queue', async (req: AuthenticatedRequest, res: Response) => {
 
     return res.json({ success: true, results });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('sync error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -285,6 +286,7 @@ syncRouter.get('/status', async (req: AuthenticatedRequest, res: Response) => {
     }
     return res.json({ success: true, data: { ...counts, total: ops.length } });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('sync error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
