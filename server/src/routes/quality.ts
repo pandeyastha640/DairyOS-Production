@@ -1,16 +1,20 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 
 export const qualityRouter = Router();
 
 // GET /api/v1/quality/tests
 qualityRouter.get('/tests', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const tests = await prisma.qualityTestRecord.findMany({
+    const tests = await db.qualityTestRecord.findMany({
       orderBy: { createdAt: 'desc' },
     });
     return res.json({ success: true, count: tests.length, data: tests });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('quality error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -18,6 +22,8 @@ qualityRouter.get('/tests', async (req: Request, res: Response) => {
 
 // POST /api/v1/quality/tests
 qualityRouter.post('/tests', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const {
       batchNumber,
@@ -45,8 +51,9 @@ qualityRouter.post('/tests', async (req: Request, res: Response) => {
 
     const assignedBatch = batchNumber || `QC-${Date.now().toString().slice(-6)}`;
 
-    const test = await prisma.qualityTestRecord.create({
+    const test = await db.qualityTestRecord.create({
       data: {
+        tenantId,
         batchNumber: assignedBatch,
         sourceType,
         sourceName,
@@ -65,8 +72,9 @@ qualityRouter.post('/tests', async (req: Request, res: Response) => {
     });
 
     // Write audit trail
-    await prisma.auditLogEntry.create({
+    await db.auditLogEntry.create({
       data: {
+        tenantId,
         timestamp: testTime,
         userName: tester,
         userRole: 'Quality Lab Chemist',
@@ -84,6 +92,9 @@ qualityRouter.post('/tests', async (req: Request, res: Response) => {
       data: test,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('quality error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -92,14 +103,15 @@ qualityRouter.post('/tests', async (req: Request, res: Response) => {
 // GET /api/v1/quality/tests/:id/certificate
 // Generates official FSSAI Lab Clearance Certificate for bulk milk tankers
 qualityRouter.get('/tests/:id/certificate', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { id } = req.params;
-    let test = await prisma.qualityTestRecord.findFirst({
+    let test = await db.qualityTestRecord.findFirst({
       where: { OR: [{ id }, { batchNumber: id }] },
     });
 
     if (!test) {
-      test = await prisma.qualityTestRecord.findFirst({
+      test = await db.qualityTestRecord.findFirst({
         orderBy: { createdAt: 'desc' },
       });
     }
@@ -176,6 +188,9 @@ qualityRouter.get('/tests/:id/certificate', async (req: Request, res: Response) 
 
     return res.json({ success: true, data: certificatePayload });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('quality error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -184,18 +199,21 @@ qualityRouter.get('/tests/:id/certificate', async (req: Request, res: Response) 
 // POST /api/v1/quality/tests/:id/certify
 // Certifies a consignment with lab authorization
 qualityRouter.post('/tests/:id/certify', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const { id } = req.params;
     const { clearanceStatus = 'CLEARED FOR HTST PROCESSING', notes = 'All FSSAI chemical and microbiological assays conform to standards.' } = req.body;
 
-    const test = await prisma.qualityTestRecord.findFirst({
+    const test = await db.qualityTestRecord.findFirst({
       where: { OR: [{ id }, { batchNumber: id }] },
     });
 
     const certId = `CERT-${test?.batchNumber || id}`;
 
-    await prisma.auditLogEntry.create({
+    await db.auditLogEntry.create({
       data: {
+        tenantId,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         userName: 'Chief Quality Officer',
         userRole: 'QC Lab',
@@ -214,6 +232,9 @@ qualityRouter.post('/tests/:id/certify', async (req: Request, res: Response) => 
       issuedAt: new Date().toISOString(),
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('quality error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
