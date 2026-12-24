@@ -12,6 +12,8 @@ import {
   PORTAL_CONSENT_VERSION,
 } from '../server/src/routes/farmerPortalAccess';
 import { prisma } from '../server/src/prisma';
+import { resolveTenant } from '../server/src/middleware/tenant';
+import { DEFAULT_TENANT_ID } from '../server/src/tenant';
 import { assertIsolatedTestDatabase } from './assertIsolatedTestDatabase';
 import {
   sendPasswordResetEmail,
@@ -356,6 +358,11 @@ async function main() {
     await prisma.user.deleteMany({ where: { farmerCode: { startsWith: 'FARM-D2' } } });
     const app = express();
     app.use(express.json());
+    // Tenant-aware (Phase 3): resolveTenant must run before any route, as
+    // in server/src/index.ts — login and the scoped client require
+    // req.tenant. No tenant is named here, so this resolves to the default
+    // tenant and the seeded rows below belong to it.
+    app.use(resolveTenant);
     app.use('/api/v1/auth', authRouter);
     app.use('/api/v1/farmer', farmerPortalAccessRouter);
     apiServer = app.listen(0);
@@ -374,6 +381,7 @@ async function main() {
 
     const admin = await prisma.user.create({
       data: {
+        tenantId: DEFAULT_TENANT_ID,
         email: adminEmail,
         name: 'Isolated D2 Notification Tester',
         role: 'Operations Manager',
@@ -393,11 +401,12 @@ async function main() {
     const mkRequest = async (n: number, phone: string) => {
       const code = `FARM-D2${n}`;
       const farmer = await prisma.farmer.create({
-        data: { farmerCode: code, name: `D2 Farmer ${n}`, village: 'Sikhar', contactNumber: phone, cattleCount: 2, status: 'Active' },
+        data: { tenantId: DEFAULT_TENANT_ID, farmerCode: code, name: `D2 Farmer ${n}`, village: 'Sikhar', contactNumber: phone, cattleCount: 2, status: 'Active' },
       });
       farmerCodes.push(farmer.farmerCode);
       const req = await prisma.portalAccessRequest.create({
         data: {
+          tenantId: DEFAULT_TENANT_ID,
           farmerCode: farmer.farmerCode,
           farmerName: farmer.name,
           phone,
