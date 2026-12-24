@@ -5,6 +5,11 @@ export const federationRouter = Router();
 
 // GET /api/v1/federation/societies
 // List of Village Dairy Cooperative Societies (VDCS) affiliated with the District Milk Union
+//
+// DEMO-ONLY: hardcoded sample data, replace with real data before live use.
+// The societies below are invented examples (Anand-district names and
+// made-up figures), not records from any federation database. The response
+// carries demoOnly: true so no consumer mistakes it for live data.
 federationRouter.get('/societies', async (_req: Request, res: Response) => {
   try {
     const societies = [
@@ -82,16 +87,23 @@ federationRouter.get('/societies', async (_req: Request, res: Response) => {
 
     return res.json({
       success: true,
+      demoOnly: true,
       count: societies.length,
       data: societies,
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('federation error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
 // GET /api/v1/federation/union-summary
 // Consolidated District Cooperative Milk Union Level Statistics (Amul / Anand Model)
+//
+// DEMO-ONLY: the aggregate figures below (collection litres, fat/SNF,
+// payable, fleet counts) are hardcoded sample data, replace with real data
+// before live use. Only totalRegisteredProducers / totalRegisteredCattle
+// are derived from the live database. The response carries demoOnly: true.
 federationRouter.get('/union-summary', async (_req: Request, res: Response) => {
   try {
     const totalFarmersInDb = await prisma.farmer.count();
@@ -118,9 +130,11 @@ federationRouter.get('/union-summary', async (_req: Request, res: Response) => {
 
     return res.json({
       success: true,
+      demoOnly: true,
       data: summary,
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('federation error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
