@@ -127,7 +127,8 @@ notificationsRouter.post('/receipt-sms', async (req: Request, res: Response) => 
       deliveryStatus: simulationOnly ? 'SIMULATED' : 'PROVIDER_ACCEPTED_DELIVERY_UNVERIFIED',
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('notifications error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -184,6 +185,7 @@ notificationsRouter.get('/collections/:id/slip', async (req: Request, res: Respo
 
     return res.json({ success: true, data: slipPayload });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('notifications error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
