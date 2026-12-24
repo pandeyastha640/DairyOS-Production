@@ -92,3 +92,58 @@ export function buildOtpAuthUrl(secret: string, accountName: string, issuer = 'D
   const label = `${issuer}:${accountName}`;
   return `otpauth://totp/${encodeURIComponent(label)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 }
+
+// ---------------------------------------------------------------------------
+// TOTP secrets at rest: AES-256-GCM encryption.
+// The key is derived from JWT_SECRET with scrypt and a fixed salt string.
+// Demo-grade by design: the salt is stored in code and the key lives in
+// the same environment as the database, so this protects against a bare
+// database dump / log leak, NOT against a full host compromise. A
+// production deployment should use a dedicated KMS/HSM-backed key.
+// Stored format: "enc1:" + base64(iv[12] || authTag[16] || ciphertext).
+// decryptTotpSecret() is backwards-compatible: values that are not in the
+// encrypted format, or that fail to decrypt, are returned unchanged so
+// legacy plaintext secrets keep working.
+// ---------------------------------------------------------------------------
+const MFA_ENCRYPTION_PREFIX = 'enc1:';
+const MFA_ENCRYPTION_SALT = 'dairyos-mfa-secret-salt-v1';
+
+function deriveMfaKey(): Buffer | null {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) return null;
+  return crypto.scryptSync(secret, MFA_ENCRYPTION_SALT, 32);
+}
+
+/** Encrypt a plaintext TOTP secret for storage in User.mfaSecret. */
+export function encryptTotpSecret(secret: string): string {
+  const key = deriveMfaKey();
+  if (!key) return secret; // No JWT_SECRET configured: store as-is (server refuses to start without one in practice).
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const ciphertext = Buffer.concat([cipher.update(secret, 'utf8'), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+  return MFA_ENCRYPTION_PREFIX + Buffer.concat([iv, authTag, ciphertext]).toString('base64');
+}
+
+/**
+ * Decrypt a stored TOTP secret. Legacy plaintext secrets (no "enc1:"
+ * prefix) and values that fail to decrypt are returned unchanged, so
+ * existing users keep working after this change.
+ */
+export function decryptTotpSecret(stored: string): string {
+  if (!stored || !stored.startsWith(MFA_ENCRYPTION_PREFIX)) return stored;
+  try {
+    const key = deriveMfaKey();
+    if (!key) return stored;
+    const payload = Buffer.from(stored.slice(MFA_ENCRYPTION_PREFIX.length), 'base64');
+    if (payload.length < 12 + 16) return stored;
+    const iv = payload.subarray(0, 12);
+    const authTag = payload.subarray(12, 28);
+    const ciphertext = payload.subarray(28);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(authTag);
+    return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+  } catch {
+    return stored;
+  }
+}
