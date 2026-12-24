@@ -68,7 +68,8 @@ bankAccountsRouter.get('/', async (req: AuthenticatedRequest, res: Response) => 
     });
     return res.json({ success: true, count: accounts.length, data: accounts.map(serialize) });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('bankAccounts error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -108,7 +109,8 @@ bankAccountsRouter.post('/', requirePermission('farmers:write'), async (req: Aut
     // Never log the full account number.
     return res.status(201).json({ success: true, message: 'Bank account added. It must be verified before it can receive payouts.', data: serialize(account) });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('bankAccounts error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -145,7 +147,8 @@ bankAccountsRouter.post('/:id/verify', requirePermission('farmers:write'), async
 
     return res.json({ success: true, message: 'Bank account verified. Any other active account for this farmer was deactivated.', data: serialize(verified) });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('bankAccounts error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -167,6 +170,7 @@ bankAccountsRouter.post('/:id/deactivate', requirePermission('farmers:write'), a
     });
     return res.json({ success: true, message: 'Bank account deactivated. The record is kept for audit.', data: serialize(deactivated) });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('bankAccounts error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
