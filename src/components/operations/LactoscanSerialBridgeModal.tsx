@@ -294,11 +294,11 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
         <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5">
-              <span className={`w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+              <span className={`w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-forest-600' : 'bg-amber-400'}`} />
               <span className="font-semibold text-[#f0f6fc]">{isConnected ? 'Physical analyzer connected' : 'Analyzer simulator'}</span>
             </div>
             <span className="text-[#8b949e]">|</span>
-            <div className="flex items-center gap-1.5 font-mono text-emerald-400">
+            <div className="flex items-center gap-1.5 font-mono text-gold-500">
               <Activity className="w-3.5 h-3.5" />
               <span>{isConnected ? `RS232: ${serialBaudRate}-8N1` : 'RS232: simulated'}</span>
             </div>
@@ -321,7 +321,7 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
                 <span>Open Physical COM Port</span>
               </button>
             )}
-            <span className="px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-[11px] font-mono font-semibold">
+            <span className="px-2 py-0.5 rounded bg-forest-950/60 border border-forest-600/40 text-gold-500 text-[11px] font-mono font-semibold">
               {isConnected ? 'DEVICE CONNECTED' : IS_STATIC_DEMO_MODE ? 'DEMO ONLY • HARDWARE DISABLED' : 'SIMULATION • NO DEVICE'}
             </span>
           </div>
@@ -457,7 +457,7 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
               step="0.05"
               value={snf}
               onChange={(e) => setSnf(parseFloat(e.target.value) || 0)}
-              className="text-lg font-bold font-mono text-emerald-400 bg-transparent text-center w-full outline-none mt-1 border-b border-transparent focus:border-[#58a6ff]"
+              className="text-lg font-bold font-mono text-gold-500 bg-transparent text-center w-full outline-none mt-1 border-b border-transparent focus:border-[#58a6ff]"
             />
             <div className="text-[10px] text-[#8b949e] font-mono mt-0.5">Min: 7.80%</div>
           </div>
@@ -507,7 +507,7 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
             <div className="text-[11px] text-[#8b949e]">Quality Assessment</div>
             <div className="mt-1">
               {quality === 'PASS' && (
-                <span className="px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 font-bold inline-flex items-center gap-1">
+                <span className="px-2 py-0.5 rounded bg-forest-950/80 border border-forest-600/50 text-gold-500 font-bold inline-flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>QC PASS</span>
                 </span>
@@ -542,10 +542,10 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
 
           <div className="bg-[#0d1117] p-2 rounded border border-[#30363d] flex flex-col justify-center">
             <div className="text-[11px] text-[#8b949e]">Instant Farmer Payable</div>
-            <div className="text-lg font-bold font-mono text-emerald-400 mt-0.5">
+            <div className="text-lg font-bold font-mono text-gold-500 mt-0.5">
               ₹{payableAmount.toLocaleString()}
             </div>
-            <div className="text-[10px] text-emerald-500 font-mono">
+            <div className="text-[10px] text-forest-600 font-mono">
               {IS_STATIC_DEMO_MODE ? 'Browser-local sample estimate' : 'Estimated; server confirms on save'}
             </div>
           </div>
@@ -555,10 +555,10 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
         <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3">
           <div className="flex items-center justify-between mb-1.5 text-xs">
             <span className="font-mono text-[#8b949e] flex items-center gap-1.5">
-              <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+              <Terminal className="w-3.5 h-3.5 text-gold-500" />
               <span>RS232 Serial Port Packet Monitor (9600-8N1 ASCII)</span>
             </span>
-            <span className="text-[10px] font-mono text-emerald-500">RX ACTIVE</span>
+            <span className="text-[10px] font-mono text-forest-600">RX ACTIVE</span>
           </div>
           <div
             ref={logContainerRef}
@@ -574,16 +574,16 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
 
         {/* Confirmation banner if ingested */}
         {lastIngestedRecord && (
-          <div className="p-3 bg-emerald-950/40 border border-emerald-500/40 rounded-lg flex items-center justify-between text-xs text-emerald-300">
+          <div className="p-3 bg-forest-950/40 border border-forest-600/40 rounded-lg flex items-center justify-between text-xs text-gold-500">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <CheckCircle2 className="w-4 h-4 text-gold-500" />
               <span>
                 {IS_STATIC_DEMO_MODE
                   ? <><strong>{lastIngestedRecord.collectionCode}</strong> sample record saved locally: {lastIngestedRecord.litres}L from {lastIngestedRecord.farmer} (₹{lastIngestedRecord.payable.toLocaleString()} sample payable)</>
                   : <><strong>{lastIngestedRecord.collectionCode}</strong> successfully credited: {lastIngestedRecord.litres}L from {lastIngestedRecord.farmer} (₹{lastIngestedRecord.payable.toLocaleString()})</>}
               </span>
             </div>
-            <span className="font-mono text-[11px] text-emerald-400">{IS_STATIC_DEMO_MODE ? 'Saved in this browser · no payment made' : 'Server saved · payment pending'}</span>
+            <span className="font-mono text-[11px] text-gold-500">{IS_STATIC_DEMO_MODE ? 'Saved in this browser · no payment made' : 'Server saved · payment pending'}</span>
           </div>
         )}
 
@@ -607,7 +607,7 @@ export const LactoscanSerialBridgeModal: React.FC<LactoscanSerialBridgeModalProp
             type="button"
             onClick={handleCommitIngestion}
             disabled={isSubmitting || calculatedLitres <= 0}
-            className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-lg text-xs font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2 bg-forest-600 hover:bg-forest-600 disabled:opacity-50 text-white rounded-lg text-xs font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer"
           >
             {isSubmitting ? (
               <RefreshCw className="w-4 h-4 animate-spin" />
