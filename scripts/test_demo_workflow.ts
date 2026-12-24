@@ -11,6 +11,8 @@ import { paymentsRouter } from '../server/src/routes/payments';
 import { notificationsRouter } from '../server/src/routes/notifications';
 import { prisma } from '../server/src/prisma';
 import { AuthenticatedRequest, authenticate, authorizeApiRequest } from '../server/src/middleware/auth';
+import { resolveTenant } from '../server/src/middleware/tenant';
+import { DEFAULT_TENANT_ID } from '../server/src/tenant';
 import { assertIsolatedTestDatabase } from './assertIsolatedTestDatabase';
 
 async function main() {
@@ -26,6 +28,11 @@ async function main() {
 
   const app = express();
   app.use(express.json());
+  // Tenant-aware (Phase 3): resolveTenant must run before any route, as
+  // in server/src/index.ts — login and the scoped client require
+  // req.tenant. No tenant is named here, so this resolves to the default
+  // tenant and the seeded user below belongs to it.
+  app.use(resolveTenant);
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1', (req, res, next) =>
     authenticate(req as AuthenticatedRequest, res, () =>
@@ -43,6 +50,7 @@ async function main() {
   try {
     const user = await prisma.user.create({
       data: {
+        tenantId: DEFAULT_TENANT_ID,
         email,
         name: 'Isolated Demo Workflow Tester',
         role: 'Operations Manager',
