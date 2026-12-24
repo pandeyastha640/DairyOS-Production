@@ -79,7 +79,8 @@ settingsRouter.get('/', async (_req: Request, res: Response) => {
     for (const row of rows) data[row.key] = row.value;
     res.json({ success: true, count: rows.length, data, items: rows });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('settings error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -103,7 +104,8 @@ settingsRouter.get('/pricing', async (_req: Request, res: Response) => {
       },
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('settings error:', error);
+    res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -166,6 +168,7 @@ settingsRouter.put('/', async (req: AuthenticatedRequest, res: Response) => {
     for (const row of saved) settingsMap[row.key] = row.value;
     res.json({ success: true, count: saved.length, data: saved, settings: settingsMap });
   } catch (error: any) {
+    console.error('settings error:', error);
     res.status(500).json({ success: false, message: 'Could not save setting. Please retry.' });
   }
 });
