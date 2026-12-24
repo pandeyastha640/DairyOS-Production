@@ -29,6 +29,17 @@ export default defineConfig(({mode}) => {
           target: 'http://localhost:5000',
           changeOrigin: true,
         },
+        // Tenant-prefixed API calls (Phase 3): when the app is served
+        // under /t/<slug>/, the API client calls /t/<slug>/api/v1/...
+        // so the dev server must forward those to the API too. The
+        // regex only matches /api paths under a tenant prefix — page
+        // loads such as /t/<slug>/ still fall through to Vite's SPA
+        // fallback. Without this, tenant logins cannot work under
+        // `vite dev` (the login POST 404s in Vite).
+        '^/t/[^/]+/api': {
+          target: 'http://localhost:5000',
+          changeOrigin: true,
+        },
       },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
