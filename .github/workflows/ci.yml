@@ -51,6 +51,12 @@ jobs:
       - name: Validate TypeScript Static Typing
         run: npm run lint
 
+      # Phase 1 tenant-isolation gate: fails while any route file still
+      # uses the raw Prisma client. EXPECTED TO FAIL until Phase 2 converts
+      # the routes — do not weaken it; Phase 2 must make it pass.
+      - name: Enforce tenant-scoped data access (Phase 1 gate)
+        run: npm run check:tenant-scoping
+
       - name: Run Authentication & Authorization Regression Checks
         run: npm run test:security
 
