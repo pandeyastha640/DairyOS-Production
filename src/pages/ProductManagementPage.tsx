@@ -232,7 +232,7 @@ export const ProductManagementPage: React.FC<ProductManagementPageProps> = ({
                   <td className="px-4 py-3.5">₹{prod.mrp.toFixed(2)}</td>
                   <td className="px-4 py-3.5 font-bold text-forest-950">₹{prod.sellingPrice.toFixed(2)}</td>
                   <td className="px-4 py-3.5 text-stone-500">₹{prod.productionCost.toFixed(2)}</td>
-                  <td className="px-4 py-3.5 font-bold text-emerald-700">{prod.grossMarginPct}%</td>
+                  <td className="px-4 py-3.5 font-bold text-forest-700">{prod.grossMarginPct}%</td>
                   <td className="px-4 py-3.5 font-bold text-forest-950 text-sm">{prod.currentStockUnits.toLocaleString()}</td>
                   <td className="px-4 py-3.5 font-sans">
                     <StatusBadge status={prod.status} size="sm" />
@@ -276,12 +276,12 @@ export const ProductManagementPage: React.FC<ProductManagementPageProps> = ({
                 <div className="text-xl font-bold text-amber-700 mt-0.5">₹{activeProduct.productionCost}</div>
                 <div className="text-[10px] text-stone-500 font-sans">Milk + Pack + Energy</div>
               </div>
-              <div className="p-3 bg-emerald-50/70 rounded-xl border border-emerald-200/80">
-                <div className="text-[11px] text-emerald-900 font-sans font-bold">Unit Contribution</div>
-                <div className="text-xl font-bold text-emerald-800 mt-0.5">
+              <div className="p-3 bg-cream-100/70 rounded-xl border border-gold-200/80">
+                <div className="text-[11px] text-forest-900 font-sans font-bold">Unit Contribution</div>
+                <div className="text-xl font-bold text-forest-800 mt-0.5">
                   ₹{(activeProduct.sellingPrice - activeProduct.productionCost).toFixed(2)}
                 </div>
-                <div className="text-[10px] text-emerald-800 font-sans">{activeProduct.grossMarginPct}% gross margin</div>
+                <div className="text-[10px] text-forest-800 font-sans">{activeProduct.grossMarginPct}% gross margin</div>
               </div>
             </div>
 
