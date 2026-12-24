@@ -44,7 +44,7 @@ export const AuditLogDrawer: React.FC<AuditLogDrawerProps> = ({ isOpen, onClose 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search audit trail by description, record ID or user..."
-              className="w-full bg-white border border-[#e2dcd2] focus:border-[#1b4332] focus:ring-1 focus:ring-[#1b4332] rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 outline-none shadow-2xs"
+              className="w-full bg-white border border-[#e2dcd2] focus:border-[#8a3413] focus:ring-1 focus:ring-[#8a3413] rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 outline-none shadow-2xs"
             />
           </div>
 
@@ -53,7 +53,7 @@ export const AuditLogDrawer: React.FC<AuditLogDrawerProps> = ({ isOpen, onClose 
             <select
               value={filterModule}
               onChange={(e) => setFilterModule(e.target.value)}
-              className="bg-white border border-[#e2dcd2] rounded-xl px-3 py-2 text-xs text-slate-800 outline-none shadow-2xs cursor-pointer focus:border-[#1b4332]"
+              className="bg-white border border-[#e2dcd2] rounded-xl px-3 py-2 text-xs text-slate-800 outline-none shadow-2xs cursor-pointer focus:border-[#8a3413]"
             >
               <option value="All">All Modules</option>
               {modules.map((m) => (
@@ -75,11 +75,11 @@ export const AuditLogDrawer: React.FC<AuditLogDrawerProps> = ({ isOpen, onClose 
             filtered.map((log) => (
               <div
                 key={log.id}
-                className="p-3.5 bg-white border border-[#ede8df] rounded-2xl flex flex-col sm:flex-row sm:items-start justify-between gap-2 shadow-2xs hover:border-[#1b4332]/30 transition-colors"
+                className="p-3.5 bg-white border border-[#ede8df] rounded-2xl flex flex-col sm:flex-row sm:items-start justify-between gap-2 shadow-2xs hover:border-[#8a3413]/30 transition-colors"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-[11px]">
-                    <span className="font-bold text-[#1b4332] bg-[#f0f7f2] px-2 py-0.5 rounded-lg border border-[#cbe5d4] font-mono">
+                    <span className="font-bold text-[#8a3413] bg-[#fdf3e3] px-2 py-0.5 rounded-lg border border-[#cbe5d4] font-mono">
                       {log.module}
                     </span>
                     <span className="text-slate-300">·</span>
@@ -93,7 +93,7 @@ export const AuditLogDrawer: React.FC<AuditLogDrawerProps> = ({ isOpen, onClose 
                       <User className="w-3 h-3 text-slate-400" /> {log.userName} ({log.userRole})
                     </span>
                     {log.financialImpact && (
-                      <span className="text-[#1b4332] font-mono font-bold">
+                      <span className="text-[#8a3413] font-mono font-bold">
                         {log.financialImpact}
                       </span>
                     )}
