@@ -459,7 +459,8 @@ export const CattleManagementPage: React.FC<CattleManagementPageProps> = ({
                         onClick={() => setActiveProfile(cow)}
                         className="hover:bg-cream-50/70 cursor-pointer transition-colors"
                       >
-                        <td className="px-4 py-3 font-bold text-forest-900">{cow.id}</td>
+                        {/* Live ids are UUIDs — show a short form, full id on hover. */}
+                        <td className="px-4 py-3 font-bold text-forest-900" title={cow.id}>{cow.id.length > 12 ? `${cow.id.slice(0, 8)}…` : cow.id}</td>
                         <td className="px-4 py-3 font-semibold text-stone-900">{cow.tagNumber}</td>
                         <td className="px-4 py-3 font-sans text-stone-700">{cow.breed}</td>
                         <td className="px-4 py-3">{cow.ageYears} yrs</td>
@@ -467,7 +468,7 @@ export const CattleManagementPage: React.FC<CattleManagementPageProps> = ({
                         <td className="px-4 py-3 text-stone-500 font-sans">{cow.lastCalvingDate}</td>
                         <td className="px-4 py-3 font-bold text-forest-900">{cow.milkYieldLPerDay} L/d</td>
                         <td className="px-4 py-3">
-                          <MiniSparkline points={cow.historicalYields} color="#1b4332" width={60} height={18} />
+                          <MiniSparkline points={cow.historicalYields} color="#8a3413" width={60} height={18} />
                         </td>
                         <td className="px-4 py-3 font-sans">₹{cow.feedCostPerDay}/d</td>
                         <td className="px-4 py-3 font-sans">
@@ -726,7 +727,7 @@ export const CattleManagementPage: React.FC<CattleManagementPageProps> = ({
               </div>
               <AreaTrendChart
                 data={activeProfile.historicalYields.map((val, idx) => ({ label: `Day -${6 - idx}`, value: val }))}
-                primaryColor="#1b4332"
+                primaryColor="#8a3413"
                 primaryLabel="Daily Yield (L)"
                 unit="L"
                 height={130}
