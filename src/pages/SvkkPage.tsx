@@ -370,7 +370,7 @@ export const SvkkPage: React.FC = () => {
             <div className="p-4 bg-cream-50/70 border border-[#ede8df] rounded-xl text-xs space-y-2">
               <div className="flex items-center gap-2 font-bold text-forest-950">
                 <span>Chain for {traceCode.trim()}</span>
-                <span className={`px-2 py-0.5 rounded-full border text-[11px] ${traceResult.verified ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'}`}>
+                <span className={`px-2 py-0.5 rounded-full border text-[11px] ${traceResult.verified ? 'bg-cream-100 text-forest-800 border-gold-200' : 'bg-rose-50 text-rose-800 border-rose-200'}`}>
                   {traceResult.verified ? 'Chain verified ✓' : 'Chain BROKEN — hashes do not match'}
                 </span>
               </div>
