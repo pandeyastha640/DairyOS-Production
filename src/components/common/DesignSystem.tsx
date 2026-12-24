@@ -111,7 +111,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                 setShowFacilityMenu(!showFacilityMenu);
                 setShowDateMenu(false);
               }}
-              className="inline-flex items-center gap-1.5 font-medium text-stone-700 bg-white hover:bg-[#faf8f4] hover:border-[#cbd5e1] px-2.5 py-1 rounded-xl border border-[#ede8df] shadow-xs cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 font-medium text-stone-700 bg-white hover:bg-[#faf8f4] hover:border-[#d9c096] px-2.5 py-1 rounded-xl border border-[#ede8df] shadow-xs cursor-pointer transition-colors"
               title="Click to switch facility"
             >
               <Building2 className="w-3.5 h-3.5 text-[#b4471f]" />
@@ -158,7 +158,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                 setShowDateMenu(!showDateMenu);
                 setShowFacilityMenu(false);
               }}
-              className="inline-flex items-center gap-1.5 font-medium text-stone-700 bg-white hover:bg-[#faf8f4] hover:border-[#cbd5e1] px-2.5 py-1 rounded-xl border border-[#ede8df] shadow-xs cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 font-medium text-stone-700 bg-white hover:bg-[#faf8f4] hover:border-[#d9c096] px-2.5 py-1 rounded-xl border border-[#ede8df] shadow-xs cursor-pointer transition-colors"
               title="Click to open calendar and select date"
             >
               <Calendar className="w-3.5 h-3.5 text-[#b4471f]" />
@@ -297,7 +297,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full pl-10 pr-8 py-2 bg-white border border-[#ede8df] hover:border-[#cbd5e1] rounded-xl text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#c59b27] focus:ring-2 focus:ring-[#c59b27]/20 transition-all shadow-[0_1px_3px_rgba(27,67,50,0.02)]"
+        className="w-full pl-10 pr-8 py-2 bg-white border border-[#ede8df] hover:border-[#d9c096] rounded-xl text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#c59b27] focus:ring-2 focus:ring-[#c59b27]/20 transition-all shadow-[0_1px_3px_rgba(27,67,50,0.02)]"
       />
       {value && (
         <button
@@ -328,7 +328,7 @@ export const DateRangeSelector: React.FC<DateRangeSelectorProps> = ({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as DateFilter)}
-        className="pl-9 pr-8 py-2 bg-white border border-[#ede8df] hover:border-[#cbd5e1] rounded-xl text-xs font-medium text-stone-700 focus:outline-none focus:border-[#c59b27] focus:ring-2 focus:ring-[#c59b27]/20 transition-all appearance-none cursor-pointer shadow-[0_1px_3px_rgba(27,67,50,0.02)]"
+        className="pl-9 pr-8 py-2 bg-white border border-[#ede8df] hover:border-[#d9c096] rounded-xl text-xs font-medium text-stone-700 focus:outline-none focus:border-[#c59b27] focus:ring-2 focus:ring-[#c59b27]/20 transition-all appearance-none cursor-pointer shadow-[0_1px_3px_rgba(27,67,50,0.02)]"
       >
         {options.map((opt) => (
           <option key={opt} value={opt}>
@@ -363,7 +363,7 @@ export const FacilitySelector: React.FC<FacilitySelectorProps> = ({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as Facility)}
-        className="pl-9 pr-8 py-2 bg-white border border-[#ede8df] hover:border-[#cbd5e1] rounded-xl text-xs font-medium text-stone-700 focus:outline-none focus:border-[#c59b27] focus:ring-2 focus:ring-[#c59b27]/20 transition-all appearance-none cursor-pointer shadow-[0_1px_3px_rgba(27,67,50,0.02)]"
+        className="pl-9 pr-8 py-2 bg-white border border-[#ede8df] hover:border-[#d9c096] rounded-xl text-xs font-medium text-stone-700 focus:outline-none focus:border-[#c59b27] focus:ring-2 focus:ring-[#c59b27]/20 transition-all appearance-none cursor-pointer shadow-[0_1px_3px_rgba(27,67,50,0.02)]"
       >
         {facilities.map((fac) => (
           <option key={fac} value={fac}>
