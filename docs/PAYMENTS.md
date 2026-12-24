@@ -1,5 +1,12 @@
 # Payments — RazorpayX / Cashfree Payouts
 
+> **PAYMENT ON HOLD — owner decision, 2026-12-21.** No payment provider
+> is to be activated: no Razorpay, no Cashfree, do not ask for merchant
+> keys. `PAYMENT_PROVIDER` stays unset (fail-closed) until the owner
+> says otherwise. The adapters, webhook verification, beneficiary
+> registry and state machine below are built and documented for the day
+> activation is approved — they are not live.
+>
 > **STATUS: NEEDS CREDENTIALS — NOT ACTIVATED.** No live payment provider
 > is configured in this repo. `PAYMENT_PROVIDER` is unset, so
 > `getPaymentProvider()` throws and `POST /api/v1/payments/:id/settle`
