@@ -79,12 +79,12 @@ export const Topbar: React.FC<TopbarProps> = ({
   const dateFilters: DateFilter[] = ['Today', 'Yesterday', 'Last 7 Days', 'Last 30 Days', 'Custom'];
 
   return (
-    <header className="h-16 bg-[#fffdf8] border-b border-[#e5d9c3] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-20 select-none shadow-sm">
+    <header className="h-16 bg-[#fffdf8]/85 backdrop-blur-xl border-b border-[#e5d9c3] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-20 select-none shadow-sm">
       {/* Left: Global Search & Facility Breadcrumb */}
       <div className="flex items-center gap-3 flex-1 min-w-0 max-w-2xl">
         <button
           onClick={onOpenSearch}
-          className="flex-1 min-w-[240px] flex items-center gap-2.5 px-3.5 py-2 bg-[#f5f7f6] hover:bg-white border border-[#e5d9c3] hover:border-[#c59b27]/50 rounded-lg text-sm text-stone-500 transition-all text-left cursor-pointer shadow-[inset_0_1px_2px_rgba(255,255,255,0.8),0_2px_6px_rgba(27,67,50,0.02)] group "
+          className="flex-1 min-w-[240px] flex items-center gap-2.5 px-3.5 py-2 bg-[#f6ebd8]/80 hover:bg-white border border-[#e5d9c3] hover:border-[#c59b27]/50 rounded-lg text-sm text-stone-500 transition-all text-left cursor-pointer shadow-[inset_0_1px_2px_rgba(255,255,255,0.8),0_2px_6px_rgba(27,67,50,0.02)] group "
         >
           <Search className="w-3.5 h-3.5 text-stone-400 group-hover:text-[#8a3413] shrink-0 transition-colors" />
           <span className="truncate">Search cattle, farmers, batches, SKU…</span>
@@ -152,7 +152,7 @@ export const Topbar: React.FC<TopbarProps> = ({
               setShowFacilityMenu(false);
               setShowNotifications(false);
             }}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white border border-[#ede8df] hover:border-[#cbd5e1] rounded-xl text-xs text-stone-700 transition-all cursor-pointer shadow-xs"
+            className="flex items-center gap-1.5 px-3 py-2 bg-white border border-[#ede8df] hover:border-[#d9c096] rounded-xl text-xs text-stone-700 transition-all cursor-pointer shadow-xs"
           >
             <Calendar className="w-3.5 h-3.5 text-stone-400" />
             <span className="font-mono text-xs font-medium">{currentDateFilter}</span>
@@ -271,7 +271,7 @@ export const Topbar: React.FC<TopbarProps> = ({
               setShowDateMenu(false);
             }}
             aria-label="View notifications"
-            className="p-2 bg-white border border-[#ede8df] hover:border-[#cbd5e1] hover:bg-[#faf8f4] rounded-xl text-stone-600 relative transition-all cursor-pointer shadow-2xs"
+            className="p-2 bg-white border border-[#ede8df] hover:border-[#d9c096] hover:bg-[#faf8f4] rounded-xl text-stone-600 relative transition-all cursor-pointer shadow-2xs"
           >
             <Bell className="w-4 h-4 text-stone-600" />
             {unreadAlerts.length > 0 && (
@@ -345,7 +345,7 @@ export const Topbar: React.FC<TopbarProps> = ({
               setShowNotifications(false);
               setShowDateMenu(false);
             }}
-            className="flex items-center gap-2.5 px-3 py-1.5 bg-white border border-[#ede8df] hover:border-[#cbd5e1] rounded-xl transition-all text-left cursor-pointer shadow-xs"
+            className="flex items-center gap-2.5 px-3 py-1.5 bg-white border border-[#ede8df] hover:border-[#d9c096] rounded-xl transition-all text-left cursor-pointer shadow-xs"
           >
             <div className="w-7 h-7 rounded-lg bg-[#fbf3e2] border border-[#f0dfc0] text-[#8a3413] flex items-center justify-center text-xs font-bold shrink-0">
               {currentRole.slice(0, 2).toUpperCase()}
