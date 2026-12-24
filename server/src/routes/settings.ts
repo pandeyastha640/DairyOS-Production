@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
 import { AuthenticatedRequest } from '../middleware/auth';
+import { getTenantDb, requireTenant } from '../tenant';
 import {
   PRICING_VERSION,
   DEFAULT_PRICING_PARAMS,
@@ -16,8 +16,9 @@ const SETTINGS_WRITE_ROLES = ['Admin', 'Administrator', 'Operations Manager'];
 
 // Loose GSTIN check: 15 chars, 2 digits + 10-char PAN block + 1 char + 'Z' + 1 char.
 // Deliberately loose (format only) — a GSTIN's validity is verified against
-// the GST portal, never by this regex.
-const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+// the GST portal, never by this regex. Exported for the tenant-onboarding
+// route, which validates an optional GSTIN the same way.
+export const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 
 function isFiniteNumberString(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value));
@@ -54,9 +55,10 @@ function validateSetting(key: string, value: unknown): string | null {
   return null;
 }
 
-async function writeAudit(tx: any, req: AuthenticatedRequest, key: string, value: string): Promise<void> {
+async function writeAudit(tx: any, req: AuthenticatedRequest, tenantId: string, key: string, value: string): Promise<void> {
   await tx.auditLogEntry.create({
     data: {
+      tenantId,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       userName: req.user?.name || 'System',
       userRole: req.user?.role || '',
@@ -70,11 +72,13 @@ async function writeAudit(tx: any, req: AuthenticatedRequest, key: string, value
   });
 }
 
-// GET /api/v1/settings — all settings. `data` is the key->value map (the
-// shape the committed client expects); `items` carries the full rows.
-settingsRouter.get('/', async (_req: Request, res: Response) => {
+// GET /api/v1/settings — all settings FOR THE CALLER'S TENANT ONLY.
+// `data` is the key->value map (the shape the committed client expects);
+// `items` carries the full rows.
+settingsRouter.get('/', async (req: Request, res: Response) => {
   try {
-    const rows = await prisma.systemSetting.findMany({ orderBy: { key: 'asc' } });
+    const db = getTenantDb(req);
+    const rows = await db.systemSetting.findMany({ orderBy: { key: 'asc' } });
     const data: Record<string, string> = {};
     for (const row of rows) data[row.key] = row.value;
     res.json({ success: true, count: rows.length, data, items: rows });
@@ -84,14 +88,17 @@ settingsRouter.get('/', async (_req: Request, res: Response) => {
   }
 });
 
-// GET /api/v1/settings/pricing — effective pricing params + version
-settingsRouter.get('/pricing', async (_req: Request, res: Response) => {
+// GET /api/v1/settings/pricing — effective pricing params + version,
+// for the caller's tenant only.
+settingsRouter.get('/pricing', async (req: Request, res: Response) => {
   try {
-    const params = await loadPricingParams();
+    const tenant = requireTenant(req);
+    const db = getTenantDb(req);
+    const params = await loadPricingParams(tenant.id);
     const overrides = (Object.keys(params) as Array<keyof PricingParams>).filter(
       (k) => params[k] !== DEFAULT_PRICING_PARAMS[k],
     );
-    const versionRow = await prisma.pricingVersion.findUnique({ where: { version: PRICING_VERSION } }).catch(() => null);
+    const versionRow = await db.pricingVersion.findFirst({ where: { version: PRICING_VERSION } }).catch(() => null);
     res.json({
       success: true,
       data: {
@@ -109,15 +116,19 @@ settingsRouter.get('/pricing', async (_req: Request, res: Response) => {
   }
 });
 
-// PUT /api/v1/settings — upsert settings. Accepts one setting { key, value },
-// an array { settings: [{ key, value }] }, or a map { settings: { key: value } }
-// (the shape the committed client sends). Admin / Operations Manager only;
-// writes an audit entry per key.
+// PUT /api/v1/settings — upsert settings, IN THE CALLER'S TENANT ONLY.
+// Accepts one setting { key, value }, an array { settings: [{ key, value }] },
+// or a map { settings: { key: value } } (the shape the committed client
+// sends). Admin / Operations Manager only; writes an audit entry per key.
+// A setting key in another tenant is untouched — the scoped client can
+// only ever upsert rows belonging to this tenant.
 settingsRouter.put('/', async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user || !SETTINGS_WRITE_ROLES.includes(req.user.role)) {
       return res.status(403).json({ success: false, message: 'Only Admin or Operations Manager can change settings.' });
     }
+    const tenant = requireTenant(req);
+    const db = getTenantDb(req);
     const body = req.body || {};
     let entries: Array<{ key: unknown; value: unknown }>;
     if (Array.isArray(body.settings)) {
@@ -144,7 +155,7 @@ settingsRouter.put('/', async (req: AuthenticatedRequest, res: Response) => {
       if (err) return res.status(400).json({ success: false, message: err });
     }
 
-    const saved = await prisma.$transaction(async (tx: any) => {
+    const saved = await db.$transaction(async (tx: any) => {
       const out = [];
       for (const entry of entries) {
         const key = (entry.key as string).trim();
@@ -152,23 +163,29 @@ settingsRouter.put('/', async (req: AuthenticatedRequest, res: Response) => {
         const row = await tx.systemSetting.upsert({
           where: { key },
           update: { value },
-          create: { key, value },
+          create: { tenantId: tenant.id, key, value },
         });
-        await writeAudit(tx, req, key, value);
+        await writeAudit(tx, req, tenant.id, key, value);
         out.push(row);
       }
       return out;
     });
 
-    // Drop the cached params so the next collection prices with the new
-    // values immediately (the 60s cache in loadPricingParams is only a
-    // read-through optimisation, not a correctness window).
-    clearPricingParamsCache();
+    // Drop the cached params for THIS tenant only, so the next collection
+    // prices with the new values immediately (the 60s cache in
+    // loadPricingParams is only a read-through optimisation, not a
+    // correctness window). Other tenants' cached params are untouched.
+    clearPricingParamsCache(tenant.id);
     const settingsMap: Record<string, string> = {};
     for (const row of saved) settingsMap[row.key] = row.value;
     res.json({ success: true, count: saved.length, data: saved, settings: settingsMap });
   } catch (error: any) {
     console.error('settings error:', error);
+    // The scoped client throws P2025 when an update targets a row that is
+    // not in this tenant — surface it as 404, never 403 (no existence leak).
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Setting not found.' });
+    }
     res.status(500).json({ success: false, message: 'Could not save setting. Please retry.' });
   }
 });
