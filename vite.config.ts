@@ -8,7 +8,7 @@ export default defineConfig(({mode}) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const staticDemo = env.VITE_DEMO_MODE === 'true';
   return {
-    base: staticDemo ? '/ERP_DAIRY/' : '/',
+    base: staticDemo ? '/DairyOS-Production/' : '/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
