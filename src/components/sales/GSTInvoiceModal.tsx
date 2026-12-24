@@ -127,7 +127,7 @@ export const GSTInvoiceModal: React.FC<GSTInvoiceModalProps> = ({
           </div>
           <p className="text-xs">Sample arithmetic only. No tax treatment, legal invoice, bank details, or shipment is represented.</p>
           <div className="flex flex-wrap gap-2 print:hidden">
-            <button type="button" onClick={handlePrint} className="min-h-10 rounded-lg bg-[#1b4332] px-4 font-semibold text-white"><Printer className="mr-2 inline h-4 w-4" />Print sample summary</button>
+            <button type="button" onClick={handlePrint} className="min-h-10 rounded-lg bg-[#8a3413] px-4 font-semibold text-white"><Printer className="mr-2 inline h-4 w-4" />Print sample summary</button>
             <button type="button" onClick={onClose} className="min-h-10 rounded-lg border border-stone-300 bg-white px-4 font-semibold">Close</button>
           </div>
         </div>
@@ -393,7 +393,7 @@ export const GSTInvoiceModal: React.FC<GSTInvoiceModalProps> = ({
                     >
                       {isSavingPortalNumbers ? 'Saving…' : 'Save portal numbers'}
                     </button>
-                    {portalSaveSuccess && <span role="status" className="text-xs font-semibold text-emerald-700">Portal numbers recorded.</span>}
+                    {portalSaveSuccess && <span role="status" className="text-xs font-semibold text-forest-700">Portal numbers recorded.</span>}
                   </div>
                   {portalSaveError && <p role="alert" className="mt-1.5 text-xs text-rose-700">{portalSaveError}</p>}
                 </div>
