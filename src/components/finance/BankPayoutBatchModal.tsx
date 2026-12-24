@@ -101,16 +101,16 @@ export const BankPayoutBatchModal: React.FC<BankPayoutBatchModalProps> = ({
     >
       <div className="space-y-4">
         {/* Simulation Banner */}
-        <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="bg-[#241710] border border-[#6b4e33] rounded-lg p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-forest-950/80 border border-forest-600/40 flex items-center justify-center text-gold-500">
               <Building className="w-5 h-5" />
             </div>
             <div>
-              <div className="font-semibold text-[#f0f6fc]">
+              <div className="font-semibold text-[#fdf6ec]">
                 Demo payment preview
               </div>
-              <div className="text-[11px] font-mono text-[#8b949e]">
+              <div className="text-[11px] font-mono text-[#c9a97e]">
                 Synthetic amounts for demonstration only. Do not submit to a bank.
               </div>
             </div>
@@ -126,47 +126,47 @@ export const BankPayoutBatchModal: React.FC<BankPayoutBatchModalProps> = ({
 
         {/* Payout Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-3">
-            <div className="text-[11px] text-[#8b949e]">Eligible Beneficiaries</div>
-            <div className="text-xl font-bold font-mono text-[#f0f6fc] mt-1">
+          <div className="bg-[#2e1f14] border border-[#6b4e33] rounded-lg p-3">
+            <div className="text-[11px] text-[#c9a97e]">Eligible Beneficiaries</div>
+            <div className="text-xl font-bold font-mono text-[#fdf6ec] mt-1">
               {farmerCount} Pending entries
             </div>
-            <div className="text-[10px] text-[#8b949e] mt-0.5">No bank verification is performed</div>
+            <div className="text-[10px] text-[#c9a97e] mt-0.5">No bank verification is performed</div>
           </div>
 
-          <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-3">
-            <div className="text-[11px] text-[#8b949e]">Pending amount preview</div>
+          <div className="bg-[#2e1f14] border border-[#6b4e33] rounded-lg p-3">
+            <div className="text-[11px] text-[#c9a97e]">Pending amount preview</div>
             <div className="text-xl font-bold font-mono text-gold-500 mt-1">
               ₹{pendingAmount.toLocaleString('en-IN')}
             </div>
-            <div className="text-[10px] text-[#8b949e] mt-0.5">Calculated two-axis payable</div>
+            <div className="text-[10px] text-[#c9a97e] mt-0.5">Calculated two-axis payable</div>
           </div>
 
-          <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-3">
-            <div className="text-[11px] text-[#8b949e]">Bank transfer status</div>
+          <div className="bg-[#2e1f14] border border-[#6b4e33] rounded-lg p-3">
+            <div className="text-[11px] text-[#c9a97e]">Bank transfer status</div>
             <div className="text-xl font-bold font-mono text-[#58a6ff] mt-1">
               Not sent
             </div>
-            <div className="text-[10px] text-[#8b949e] mt-0.5">No payment provider call</div>
+            <div className="text-[10px] text-[#c9a97e] mt-0.5">No payment provider call</div>
           </div>
         </div>
 
         {/* Simulation Display Options */}
-        <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-3 space-y-3">
-          <div className="text-xs font-semibold text-[#f0f6fc]">Simulation display options</div>
+        <div className="bg-[#2e1f14] border border-[#6b4e33] rounded-lg p-3 space-y-3">
+          <div className="text-xs font-semibold text-[#fdf6ec]">Simulation display options</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label
               onClick={() => setGatewayMode('instant_imps')}
               className={`p-3 rounded-lg border text-xs cursor-pointer transition-all flex items-start gap-3 ${
                 gatewayMode === 'instant_imps'
-                  ? 'bg-forest-950/30 border-forest-600/50 text-[#f0f6fc]'
-                  : 'bg-[#0d1117] border-[#30363d] text-[#8b949e] hover:border-[#58a6ff]'
+                  ? 'bg-forest-950/30 border-forest-600/50 text-[#fdf6ec]'
+                  : 'bg-[#241710] border-[#6b4e33] text-[#c9a97e] hover:border-[#58a6ff]'
               }`}
             >
               <Zap className="w-4 h-4 text-gold-500 shrink-0 mt-0.5" />
               <div>
-                <div className="font-semibold text-[#f0f6fc]">Simulated payout preview</div>
-                <div className="text-[11px] text-[#8b949e] mt-0.5">
+                <div className="font-semibold text-[#fdf6ec]">Simulated payout preview</div>
+                <div className="text-[11px] text-[#c9a97e] mt-0.5">
                   Synthetic preview entries only; no UTR, bank dispatch, or SMS is generated.
                 </div>
               </div>
@@ -176,27 +176,27 @@ export const BankPayoutBatchModal: React.FC<BankPayoutBatchModalProps> = ({
               onClick={() => setGatewayMode('bank_upload_file')}
               className={`p-3 rounded-lg border text-xs cursor-pointer transition-all flex items-start gap-3 ${
                 gatewayMode === 'bank_upload_file'
-                  ? 'bg-sky-950/30 border-sky-500/50 text-[#f0f6fc]'
-                  : 'bg-[#0d1117] border-[#30363d] text-[#8b949e] hover:border-[#58a6ff]'
+                  ? 'bg-sky-950/30 border-sky-500/50 text-[#fdf6ec]'
+                  : 'bg-[#241710] border-[#6b4e33] text-[#c9a97e] hover:border-[#58a6ff]'
               }`}
             >
               <FileSpreadsheet className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
               <div>
-                <div className="font-semibold text-[#f0f6fc]">Synthetic CSV sample (not bank-ready)</div>
-                <div className="text-[11px] text-[#8b949e] mt-0.5">
+                <div className="font-semibold text-[#fdf6ec]">Synthetic CSV sample (not bank-ready)</div>
+                <div className="text-[11px] text-[#c9a97e] mt-0.5">
                   Placeholder data for interface review only.
                 </div>
               </div>
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#30363d] text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#6b4e33] text-xs">
             <div className="flex items-center gap-2">
-              <span className="text-[#8b949e]">Display label:</span>
+              <span className="text-[#c9a97e]">Display label:</span>
               <select
                 value={bankPartner}
                 onChange={(e) => setBankPartner(e.target.value as any)}
-                className="bg-[#0d1117] border border-[#30363d] rounded px-2.5 py-1 text-xs text-[#f0f6fc] outline-none"
+                className="bg-[#241710] border border-[#6b4e33] rounded px-2.5 py-1 text-xs text-[#fdf6ec] outline-none"
               >
                 <option value="bob">Bank of Baroda (Host-to-Host)</option>
                 <option value="sbi">State Bank of India (Corporate CMP)</option>
@@ -219,9 +219,9 @@ export const BankPayoutBatchModal: React.FC<BankPayoutBatchModalProps> = ({
 
         {/* Simulation Log */}
         {liveStreamLogs.length > 0 && (
-          <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3">
+          <div className="bg-[#241710] border border-[#6b4e33] rounded-lg p-3">
             <div className="flex items-center justify-between mb-1.5 text-xs">
-              <span className="font-mono text-[#8b949e] flex items-center gap-1.5">
+              <span className="font-mono text-[#c9a97e] flex items-center gap-1.5">
                 <Receipt className="w-3.5 h-3.5 text-gold-500" />
                 <span>Simulation log</span>
               </span>
@@ -256,11 +256,11 @@ export const BankPayoutBatchModal: React.FC<BankPayoutBatchModalProps> = ({
         )}
 
         {/* Modal Actions */}
-        <div className="flex items-center justify-between pt-2 border-t border-[#30363d]">
+        <div className="flex items-center justify-between pt-2 border-t border-[#6b4e33]">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs text-[#8b949e] hover:text-[#f0f6fc] transition-colors"
+            className="px-4 py-2 text-xs text-[#c9a97e] hover:text-[#fdf6ec] transition-colors"
           >
             Close
           </button>
