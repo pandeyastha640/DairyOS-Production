@@ -24,6 +24,7 @@ import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
+import { DEFAULT_TENANT_ID } from '../server/src/tenant';
 
 const prisma = new PrismaClient();
 
@@ -43,7 +44,10 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const email = `smoke.linked.${suffix}@dairyos.enterprise`;
-  const existing = await prisma.user.findUnique({ where: { email } });
+  // Tenant-aware (Phase 3): the smoke DB is the single-tenant demo DB,
+  // so the linked user belongs to the default tenant; email alone is no
+  // longer a unique key (@@unique([tenantId, email])).
+  const existing = await prisma.user.findUnique({ where: { tenantId_email: { tenantId: DEFAULT_TENANT_ID, email } } });
   if (existing) {
     // Same suffix re-run: reuse the already-created unlinked user.
     if (existing.farmerCode) {
@@ -56,6 +60,7 @@ async function main(): Promise<void> {
   const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
   await prisma.user.create({
     data: {
+      tenantId: DEFAULT_TENANT_ID,
       email,
       name: 'Smoke Linked User',
       role: 'Field Staff',
