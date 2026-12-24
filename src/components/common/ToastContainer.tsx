@@ -27,7 +27,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
         const isError = toast.type === 'error';
 
         const bgClass = isSuccess
-          ? 'bg-[#0d1f14] border-emerald-500/30 text-emerald-300'
+          ? 'bg-[#0d1f14] border-forest-600/30 text-gold-500'
           : isWarning
           ? 'bg-[#261c0e] border-amber-500/30 text-amber-300'
           : isError
