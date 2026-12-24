@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
 import { AuthenticatedRequest, authenticate, getClientIp } from '../middleware/auth';
+import { getTenantDb, requireTenant } from '../tenant';
 import { requirePermission } from '../permissions';
 import { isMailConfigured, sendPortalAccessApprovalEmail } from '../email/mailer';
 import { getSmsProvider, buildPortalAccessApprovalSms } from '../sms/sms';
@@ -22,6 +22,14 @@ export const farmerPortalAccessRouter = Router();
  * approval — the farmer sets their own password through the existing
  * password-reset flow (POST /api/v1/auth/request-password-reset with
  * the portal email, then the reset link). No auto-credentials, ever.
+ *
+ * TENANCY (Phase 2b): every query runs on the tenant-scoped client for
+ * the tenant resolved from the request. A portal-access request is
+ * stamped with that tenant, the farmerCode + phone identity check only
+ * ever matches a farmer in that tenant, and admin review can only see
+ * and approve requests from the reviewer's own tenant. The same email
+ * may hold a portal login in two different tenants — the per-tenant
+ * user lookup below finds only this tenant's row.
  *
  * MOUNTING — same constraint as farmerRegistration.ts: the global
  * `/api/v1` middleware authenticates EVERYTHING under /api/v1 (and the
@@ -69,6 +77,11 @@ function bad(res: Response, message: string, status = 400) {
   return res.status(status).json({ success: false, message });
 }
 
+/** Map a scoped-client P2025 (row not in this tenant) to a 404 — never a 403, so no existence leaks. */
+function isNotFound(error: any): boolean {
+  return error?.code === 'P2025';
+}
+
 /** Admin review gate: any role with farmers:write (CEO, COO, Admin, Operations Manager, Procurement Manager). */
 const requireReviewer = [authenticate, requirePermission('farmers:write')];
 
@@ -106,7 +119,8 @@ farmerPortalAccessRouter.get('/portal-access/consent', (_req: Request, res: Resp
 // Returns 201 with the stored request (no User, no credentials).
 // Identity is farmerCode + the phone on the farmer record; a wrong code
 // and a wrong phone return the SAME generic 404, so the response never
-// says which half failed.
+// says which half failed. The request is stamped with the tenant
+// resolved from this request.
 farmerPortalAccessRouter.post('/portal-access/request', async (req: Request, res: Response) => {
   try {
     const ip = getClientIp(req);
@@ -158,27 +172,30 @@ farmerPortalAccessRouter.post('/portal-access/request', async (req: Request, res
       return bad(res, 'The consent statement has changed. Please reload the form and accept the current version.');
     }
 
+    const tenant = requireTenant(req);
+    const db = getTenantDb(req);
     const code = farmerCode.trim().toUpperCase();
-    const farmer = await prisma.farmer.findUnique({ where: { farmerCode: code } });
+    const farmer = await db.farmer.findFirst({ where: { farmerCode: code } });
     // One generic message for "unknown code" and "phone does not match
     // the record" — the caller cannot tell which half failed.
     if (!farmer || farmer.contactNumber !== normalizedPhone) {
       return bad(res, 'No farmer matches the farmer code and phone number provided. Please check both and retry.', 404);
     }
 
-    const alreadyLinked = await prisma.user.findFirst({ where: { farmerCode: code } });
+    const alreadyLinked = await db.user.findFirst({ where: { farmerCode: code } });
     if (alreadyLinked) {
       return bad(res, `Portal access already exists for farmer ${code}. If you cannot sign in, use the password-reset link on the sign-in page.`, 409);
     }
-    const pending = await prisma.portalAccessRequest.findFirst({
+    const pending = await db.portalAccessRequest.findFirst({
       where: { farmerCode: code, status: 'Pending' },
     });
     if (pending) {
       return bad(res, `A portal-access request for farmer ${code} is already pending review.`, 409);
     }
 
-    const created = await prisma.portalAccessRequest.create({
+    const created = await db.portalAccessRequest.create({
       data: {
+        tenantId: tenant.id,
         farmerCode: code,
         farmerName: farmer.name,
         phone: normalizedPhone,
@@ -211,6 +228,7 @@ farmerPortalAccessRouter.post('/portal-access/request', async (req: Request, res
 // ---------------------------------------------------------------------------
 
 // GET /api/v1/farmer/portal-access-requests?status=Pending|Approved|Rejected|All
+// Lists ONLY this tenant's requests.
 farmerPortalAccessRouter.get('/portal-access-requests', ...requireReviewer, async (req: Request, res: Response) => {
   try {
     const status = typeof req.query.status === 'string' ? req.query.status : 'Pending';
@@ -221,7 +239,8 @@ farmerPortalAccessRouter.get('/portal-access-requests', ...requireReviewer, asyn
       }
       where.status = status;
     }
-    const rows = await prisma.portalAccessRequest.findMany({
+    const db = getTenantDb(req);
+    const rows = await db.portalAccessRequest.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       take: 100,
@@ -233,10 +252,11 @@ farmerPortalAccessRouter.get('/portal-access-requests', ...requireReviewer, asyn
   }
 });
 
-// GET /api/v1/farmer/portal-access-requests/:id
+// GET /api/v1/farmer/portal-access-requests/:id — this tenant's row only.
 farmerPortalAccessRouter.get('/portal-access-requests/:id', ...requireReviewer, async (req: Request, res: Response) => {
   try {
-    const row = await prisma.portalAccessRequest.findUnique({ where: { id: req.params.id } });
+    const db = getTenantDb(req);
+    const row = await db.portalAccessRequest.findUnique({ where: { id: req.params.id } });
     if (!row) return bad(res, 'Portal-access request not found.', 404);
     return res.json({ success: true, data: row });
   } catch (error: any) {
@@ -247,16 +267,19 @@ farmerPortalAccessRouter.get('/portal-access-requests/:id', ...requireReviewer, 
 
 // POST /api/v1/farmer/portal-access-requests/:id/approve
 // Creates the portal login for the farmer. If a User already exists with
-// the requested email and is not linked to any farmer, that user is
-// linked (and given the Farmer role, so the /farmer portal policy admits
-// them); otherwise a new Farmer-role User is created with the farmerCode.
-// NO password is set in either case: the farmer sets their own password
-// through the existing password-reset flow (request-password-reset with
-// the portal email). A user already linked to a DIFFERENT farmer is a
-// 409 — approval never re-links an account away from its farmer.
+// the requested email IN THIS TENANT and is not linked to any farmer,
+// that user is linked (and given the Farmer role, so the /farmer portal
+// policy admits them); otherwise a new Farmer-role User is created with
+// the farmerCode. NO password is set in either case: the farmer sets
+// their own password through the existing password-reset flow
+// (request-password-reset with the portal email). A user already linked
+// to a DIFFERENT farmer is a 409 — approval never re-links an account
+// away from its farmer.
 farmerPortalAccessRouter.post('/portal-access-requests/:id/approve', ...requireReviewer, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const result = await prisma.$transaction(async (tx: any) => {
+    const tenant = requireTenant(req);
+    const db = getTenantDb(req);
+    const result = await db.$transaction(async (tx: any) => {
       const request = await tx.portalAccessRequest.findUnique({ where: { id: req.params.id } });
       if (!request) throw { status: 404, message: 'Portal-access request not found.' };
       if (request.status !== 'Pending') {
@@ -294,6 +317,7 @@ farmerPortalAccessRouter.post('/portal-access-requests/:id/approve', ...requireR
         // in until the farmer sets a password via the reset flow.
         linkedUser = await tx.user.create({
           data: {
+            tenantId: tenant.id,
             email: request.email,
             name: farmer.name,
             role: 'Farmer',
@@ -315,6 +339,7 @@ farmerPortalAccessRouter.post('/portal-access-requests/:id/approve', ...requireR
 
       await tx.auditLogEntry.create({
         data: {
+          tenantId: tenant.id,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           userName: req.user?.name || 'System',
           userRole: req.user?.role || '',
@@ -405,6 +430,9 @@ farmerPortalAccessRouter.post('/portal-access-requests/:id/approve', ...requireR
     if (error?.status && error?.message) {
       return res.status(error.status).json({ success: false, message: error.message });
     }
+    if (isNotFound(error)) {
+      return bad(res, 'Portal-access request not found.', 404);
+    }
     return res.status(500).json({ success: false, message: 'Could not approve the portal-access request. Please retry.' });
   }
 });
@@ -416,7 +444,9 @@ farmerPortalAccessRouter.post('/portal-access-requests/:id/reject', ...requireRe
     if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > MAX_REASON) {
       return bad(res, 'A rejection reason is required (max 500 characters).');
     }
-    const updated = await prisma.$transaction(async (tx: any) => {
+    const tenant = requireTenant(req);
+    const db = getTenantDb(req);
+    const updated = await db.$transaction(async (tx: any) => {
       const request = await tx.portalAccessRequest.findUnique({ where: { id: req.params.id } });
       if (!request) throw { status: 404, message: 'Portal-access request not found.' };
       if (request.status !== 'Pending') {
@@ -433,6 +463,7 @@ farmerPortalAccessRouter.post('/portal-access-requests/:id/reject', ...requireRe
       });
       await tx.auditLogEntry.create({
         data: {
+          tenantId: tenant.id,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           userName: req.user?.name || 'System',
           userRole: req.user?.role || '',
@@ -450,6 +481,9 @@ farmerPortalAccessRouter.post('/portal-access-requests/:id/reject', ...requireRe
     console.error('farmerPortalAccess error:', error);
     if (error?.status && error?.message) {
       return res.status(error.status).json({ success: false, message: error.message });
+    }
+    if (isNotFound(error)) {
+      return bad(res, 'Portal-access request not found.', 404);
     }
     return res.status(500).json({ success: false, message: 'Could not reject the portal-access request. Please retry.' });
   }
