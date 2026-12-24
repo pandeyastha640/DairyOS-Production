@@ -14,12 +14,8 @@ jobs:
     env:
       DATABASE_URL: "file:./test.db"
       PORT: 5000
-      JWT_SECRET: "ci-only-jwt-key-not-for-deployment-2026-r0"
-      PAYMENT_WEBHOOK_SECRET: "ci-only-payment-hook-key-not-for-deployment"
-      SEED_DEMO_PASSWORD: "ci-only-test-user-password-2026"
       DEMO_AUTH_ENABLED: "true"
       TEST_AUTH_EMAIL: "operations.manager@dairyos.enterprise"
-      TEST_AUTH_PASSWORD: "ci-only-test-user-password-2026"
       NODE_ENV: "test"
 
     steps:
@@ -34,6 +30,17 @@ jobs:
 
       - name: Install Project Dependencies
         run: npm ci --legacy-peer-deps
+
+      - name: Generate CI-only secrets
+        run: |
+          # Random per-run values only — never commit or hard-code secrets.
+          # SEED_DEMO_PASSWORD and TEST_AUTH_PASSWORD are the SAME value so
+          # the seeded test user can log in.
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> $GITHUB_ENV
+          echo "PAYMENT_WEBHOOK_SECRET=$(openssl rand -hex 32)" >> $GITHUB_ENV
+          DEMO_PW=$(openssl rand -hex 16)
+          echo "SEED_DEMO_PASSWORD=$DEMO_PW" >> $GITHUB_ENV
+          echo "TEST_AUTH_PASSWORD=$DEMO_PW" >> $GITHUB_ENV
 
       - name: Initialize Database Schema & Seed Data
         run: |
