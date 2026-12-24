@@ -1,12 +1,13 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 
 export const chillingRouter = Router();
 
 // GET /api/v1/chilling/tanks
 chillingRouter.get('/tanks', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const tanks = await prisma.chillingTank.findMany({
+    const tanks = await db.chillingTank.findMany({
       orderBy: { tankCode: 'asc' },
     });
 
@@ -24,6 +25,9 @@ chillingRouter.get('/tanks', async (req: Request, res: Response) => {
       data: tanks,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('chilling error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -31,6 +35,8 @@ chillingRouter.get('/tanks', async (req: Request, res: Response) => {
 
 // POST /api/v1/chilling/tanks/:id/transfer
 chillingRouter.post('/tanks/:id/transfer', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const { id } = req.params;
     const { targetTankId, litres, operator = 'Silo Operator' } = req.body;
@@ -44,7 +50,7 @@ chillingRouter.post('/tanks/:id/transfer', async (req: Request, res: Response) =
       return res.status(400).json({ success: false, message: 'Target tank ID is required' });
     }
 
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await db.$transaction(async (tx) => {
       // Find source tank
       const source = await tx.chillingTank.findFirst({
         where: { OR: [{ id }, { tankCode: id }] },
@@ -79,6 +85,7 @@ chillingRouter.post('/tanks/:id/transfer', async (req: Request, res: Response) =
       // Audit Log
       await tx.auditLogEntry.create({
         data: {
+          tenantId,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           userName: operator,
           userRole: 'Operations Manager',
@@ -100,6 +107,9 @@ chillingRouter.post('/tanks/:id/transfer', async (req: Request, res: Response) =
       data: result,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     res.status(400).json({ success: false, message: error.message });
   }
 });
@@ -113,8 +123,9 @@ chillingRouter.post('/tanks/:id/transfer', async (req: Request, res: Response) =
 // outflow is persisted yet, so this endpoint never claims RECONCILED or a
 // verified mass balance.
 chillingRouter.get('/reconciliation', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const settingRows = await prisma.systemSetting.findMany({
+    const settingRows = await db.systemSetting.findMany({
       where: { key: { in: ['chilling.openingBaselineLitres', 'chilling.cipLossLitres', 'chilling.herdFallbackLitresPerDay'] } },
     });
     const settings = new Map(settingRows.map((r: any) => [r.key, Number(r.value)]));
@@ -133,14 +144,14 @@ chillingRouter.get('/reconciliation', async (req: Request, res: Response) => {
     }
 
     // 1. Inward Farmer Milk Collections
-    const collections = await prisma.milkCollectionRecord.aggregate({
+    const collections = await db.milkCollectionRecord.aggregate({
       _sum: { quantityLitres: true },
     });
     const farmerProcurementL = collections._sum.quantityLitres || 0;
 
     // 2. Herd Own Farm Yield — summed cattle yield when recorded; otherwise
     // the configured fallback estimate (never a hard-coded number).
-    const cattleCount = await prisma.cattle.aggregate({
+    const cattleCount = await db.cattle.aggregate({
       _sum: { milkYieldLPerDay: true },
     });
     const herdYieldSum = cattleCount._sum.milkYieldLPerDay || 0;
@@ -148,14 +159,14 @@ chillingRouter.get('/reconciliation', async (req: Request, res: Response) => {
     const herdIsEstimate = herdYieldSum <= 0;
 
     // 3. Processing Outflow (milk deducted to processing lines)
-    const batches = await prisma.processingBatch.aggregate({
+    const batches = await db.processingBatch.aggregate({
       _sum: { inputMilkLitres: true, wastageLitres: true },
     });
     const processingInputL = batches._sum.inputMilkLitres || 0;
     const processWastageL = batches._sum.wastageLitres || 0;
 
     // 4. Current Physical Silo Inventory
-    const tanks = await prisma.chillingTank.findMany();
+    const tanks = await db.chillingTank.findMany();
     const physicalStockL = tanks.reduce((acc: number, t: any) => acc + t.currentVolumeLitres, 0);
 
     // 5. Mass Balance Theoretical Formula:
@@ -213,6 +224,9 @@ chillingRouter.get('/reconciliation', async (req: Request, res: Response) => {
       },
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('chilling error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
