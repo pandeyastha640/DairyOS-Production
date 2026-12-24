@@ -11,10 +11,11 @@ flow (`docs/FARMER_REGISTRATION.md`).
 Router: `server/src/routes/farmerPortalAccess.ts` (exports
 `farmerPortalAccessRouter`).
 
-> **Mounting — the coordinator must do this in `server/src/index.ts`.**
-> The global `/api/v1` middleware authenticates everything under
-> `/api/v1`, and the `/farmer` API_ACCESS policy allows only the Farmer
-> role — so this router **must be mounted BEFORE that gate**, e.g.
+> **Mounted in `server/src/index.ts`** (before the global `/api/v1`
+> auth gate — see below). The global `/api/v1` middleware
+> authenticates everything under `/api/v1`, and the `/farmer`
+> API_ACCESS policy allows only the Farmer role — so this router
+> **is mounted BEFORE that gate**:
 >
 > ```ts
 > import { farmerPortalAccessRouter } from './routes/farmerPortalAccess';
