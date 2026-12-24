@@ -247,12 +247,18 @@ live provider. With it off, the stub settles synchronously as before.
    normally returns `queued`, and the route required `settled` and
    returned 502 — a 502 after a queued payout did not mean "no payout
    exists", and retrying could duplicate the payout.)
-2. **Client-supplied provider fields.** `POST /:id/settle` accepts
+2. ~~**Client-supplied provider fields.** `POST /:id/settle` accepts
    `provider` / `providerRef` / `utr` in the request body and prefers them
    over the provider's own result. With a live provider those fields must
    be ignored (or the endpoint restricted), otherwise a caller can record
    a fabricated UTR. Not changed in this pass (out of scope for the
-   webhook work); fix before live use.
+   webhook work); fix before live use.~~ **Closed 2026-12-24** — the
+   settle route now ignores client-supplied `provider` / `providerRef` /
+   `utr` whenever the configured provider is live (non-stub): the
+   provider's own result is authoritative (see the SECURITY comment in
+   `server/src/routes/payments.ts`). The stub provider keeps the old
+   behaviour (a client-supplied label is allowed) for local dev only —
+   no real money moves through the stub.
 3. **Transfer-id uniqueness (Cashfree).** The ERP payment reference is
    used as Cashfree `transferId` and must be unique per transfer — never
    reuse a payment reference for a second transfer.
