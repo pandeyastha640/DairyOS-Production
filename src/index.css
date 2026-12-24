@@ -34,6 +34,42 @@
   --color-gold-500: #c59b27;
   --color-gold-600: #a47d1b;
   --color-gold-700: #8a6a15;
+
+  /* ONE font family everywhere (2026-12-24 polish): the Bookman stack
+     the user asked for, on ALL three font tokens — sans, display AND
+     mono — so headings, body, sidebar, tables, inputs, charts and the
+     numbers/IDs that used font-mono all render in the same family.
+     tabular-nums keeps digits aligned in tables. */
+  --font-sans: 'Bookman Old Style', 'URW Bookman', 'URW Bookman L', Bookman, Georgia, 'Times New Roman', serif;
+  --font-display: 'Bookman Old Style', 'URW Bookman', 'URW Bookman L', Bookman, Georgia, 'Times New Roman', serif;
+  --font-mono: 'Bookman Old Style', 'URW Bookman', 'URW Bookman L', Bookman, Georgia, 'Times New Roman', serif;
+
+  /* NO grey text (2026-12-24 polish): stone/slate were Tailwind's
+     cool greys (1,177 text uses). Remapped to the warm-brown ramp so
+     every text-/bg-/border-/divide-/ring-/placeholder- stone/slate
+     class in the app renders warm, never grey. */
+  --color-stone-50: #fffcf6;
+  --color-stone-100: #fdf6ec;
+  --color-stone-200: #ead9c2;
+  --color-stone-300: #d9c096;
+  --color-stone-400: #9a7a52;
+  --color-stone-500: #7d5f45;
+  --color-stone-600: #6b4e33;
+  --color-stone-700: #4a2e1b;
+  --color-stone-800: #3a2a1e;
+  --color-stone-900: #2e1f14;
+  --color-stone-950: #241710;
+  --color-slate-50: #fffcf6;
+  --color-slate-100: #fdf6ec;
+  --color-slate-200: #ead9c2;
+  --color-slate-300: #d9c096;
+  --color-slate-400: #9a7a52;
+  --color-slate-500: #7d5f45;
+  --color-slate-600: #6b4e33;
+  --color-slate-700: #4a2e1b;
+  --color-slate-800: #3a2a1e;
+  --color-slate-900: #2e1f14;
+  --color-slate-950: #241710;
 }
 
 @layer base {
@@ -45,7 +81,9 @@
        whole app reads as one family; numbers stay in the mono font. */
     --font-sans: 'Bookman Old Style', 'URW Bookman', 'URW Bookman L', Bookman, Georgia, 'Times New Roman', serif;
     --font-display: 'Bookman Old Style', 'URW Bookman', 'URW Bookman L', Bookman, Georgia, 'Times New Roman', serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    /* Same Bookman stack for mono: one family everywhere (see @theme).
+       Numbers keep tabular-nums via the body rule below. */
+    --font-mono: 'Bookman Old Style', 'URW Bookman', 'URW Bookman L', Bookman, Georgia, 'Times New Roman', serif;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -55,6 +93,7 @@
 
   body {
     font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     background-color: #fdf6ec;
     color: #3a2a1e;
     -webkit-font-smoothing: antialiased;
@@ -239,23 +278,141 @@ select:focus-visible, textarea:focus-visible, [role="button"]:focus-visible {
   outline-offset: 2px;
 }
 .dairy-card, .dairy-card-interactive, .glass-panel, .glass-panel-elevated {
-  background: var(--erp-surface);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--erp-border);
+  /* Glass (2026-12-24 polish): translucent warm-cream surface so the
+     farm background glows through, warm sand border, soft warm shadow. */
+  background: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(234, 217, 194, 0.9);
   border-radius: var(--erp-radius);
-  box-shadow: 0 1px 3px rgba(74,46,27,.05);
+  box-shadow:
+    0 1px 3px rgba(74, 46, 27, 0.05),
+    0 8px 24px -8px rgba(74, 46, 27, 0.10),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  transition:
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.35s ease,
+    background-color 0.35s ease,
+    filter 0.35s ease;
 }
-.dairy-card:hover, .dairy-card-interactive:hover {
-  transform: none;
-  border-color: #c9a227;
-  box-shadow: 0 2px 8px rgba(74,46,27,.08);
+/* POP on hover (2026-12-24 polish): the card lifts, brightens, its
+   border turns gold and its shadow deepens — it jumps out of the page. */
+.dairy-card:hover, .dairy-card-interactive:hover, .glass-panel:hover,
+.glass-panel-elevated:hover {
+  transform: translateY(-4px) scale(1.01);
+  background: rgba(255, 253, 248, 0.95);
+  filter: brightness(1.03);
+  border-color: rgba(197, 155, 39, 0.65);
+  box-shadow:
+    0 16px 36px -10px rgba(74, 46, 27, 0.22),
+    0 4px 12px rgba(74, 46, 27, 0.10),
+    inset 0 1px 2px rgba(255, 255, 255, 1),
+    0 0 0 1px rgba(197, 155, 39, 0.15);
 }
-.icon-3d, .icon-3d:hover {
-  transform: none;
-  box-shadow: none;
-  border-radius: 10px;
+.dairy-card-interactive:hover { transform: translateY(-6px) scale(1.01); }
+.icon-3d { border-radius: 10px; }
+
+/* ============================================================
+   🫧 Glass card shells + glass inputs (2026-12-24 polish)
+   The app's cards/panels/table-wrappers/modals are built with
+   Tailwind utilities (bg-white / bg-[#fdfcfb] / bg-[#faf8f5] +
+   rounded-xl/2xl/3xl), not with .dairy-card — so this unlayered
+   rule (unlayered author CSS beats Tailwind's layered utilities)
+   gives those shells the same glass + hover-pop treatment:
+   translucent warm surface, blur, warm border; on hover they lift,
+   brighten and glow gold. Absolutely-positioned dropdown menus,
+   full-round chips and buttons are excluded on purpose.
+   ============================================================ */
+div[class*="bg-white"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]),
+div[class*="bg-[#fdfcfb]"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]),
+div[class*="bg-[#faf8f5]"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]) {
+  background-color: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: rgba(234, 217, 194, 0.9);
+  box-shadow:
+    0 1px 3px rgba(74, 46, 27, 0.05),
+    0 8px 24px -8px rgba(74, 46, 27, 0.10),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  transition:
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.35s ease,
+    background-color 0.35s ease,
+    filter 0.35s ease;
 }
+div[class*="bg-white"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]):hover,
+div[class*="bg-[#fdfcfb]"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]):hover,
+div[class*="bg-[#faf8f5]"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]):hover {
+  transform: translateY(-4px) scale(1.005);
+  background-color: rgba(255, 253, 248, 0.95);
+  filter: brightness(1.03);
+  border-color: rgba(197, 155, 39, 0.65);
+  box-shadow:
+    0 16px 36px -10px rgba(74, 46, 27, 0.22),
+    0 4px 12px rgba(74, 46, 27, 0.10),
+    inset 0 1px 2px rgba(255, 255, 255, 1),
+    0 0 0 1px rgba(197, 155, 39, 0.15);
+}
+/* Explicit opt-in class for shells built any other way (modals, etc.). */
+.glass-pop {
+  background: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(234, 217, 194, 0.9);
+  box-shadow:
+    0 1px 3px rgba(74, 46, 27, 0.05),
+    0 8px 24px -8px rgba(74, 46, 27, 0.10),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  transition:
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.35s ease,
+    background-color 0.35s ease,
+    filter 0.35s ease;
+}
+.glass-pop:hover {
+  transform: translateY(-4px) scale(1.005);
+  background: rgba(255, 253, 248, 0.95);
+  filter: brightness(1.03);
+  border-color: rgba(197, 155, 39, 0.65);
+  box-shadow:
+    0 16px 36px -10px rgba(74, 46, 27, 0.22),
+    0 4px 12px rgba(74, 46, 27, 0.10),
+    inset 0 1px 2px rgba(255, 255, 255, 1),
+    0 0 0 1px rgba(197, 155, 39, 0.15);
+}
+/* Glass text boxes / inputs / selects (2026-12-24 polish): translucent
+   warm surface + warm border; on focus they brighten, lift slightly
+   and get a gold ring — the same pop as the cards. Placeholders are
+   warm tan, never grey. Dark terminal inputs inside the three dark
+   modals keep their own dark styling (see those files). */
+input:not([type="checkbox"]):not([type="radio"]):not([class*="bg-[#241710]"]),
+select:not([class*="bg-[#241710]"]),
+textarea:not([class*="bg-[#241710]"]) {
+  background-color: rgba(255, 253, 248, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-color: rgba(234, 217, 194, 0.95);
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([class*="bg-[#241710]"]):focus,
+select:not([class*="bg-[#241710]"]):focus,
+textarea:not([class*="bg-[#241710]"]):focus {
+  background-color: rgba(255, 253, 248, 0.97);
+  border-color: rgba(197, 155, 39, 0.7);
+  box-shadow:
+    0 0 0 3px rgba(197, 155, 39, 0.25),
+    0 6px 18px -6px rgba(74, 46, 27, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  transform: translateY(-1px);
+}
+input::placeholder, textarea::placeholder { color: #9a7a52; opacity: 1; }
 input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   min-height: 42px;
 }
@@ -264,19 +421,35 @@ button { touch-action: manipulation; }
   input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dairy-card, .dairy-card-interactive, .icon-3d { transition: none; }
+  .dairy-card, .dairy-card-interactive, .glass-panel, .glass-panel-elevated,
+  .glass-pop, .icon-3d,
+  div[class*="bg-white"], div[class*="bg-[#fdfcfb]"], div[class*="bg-[#faf8f5]"],
+  input, select, textarea {
+    transition: none;
+  }
+  .dairy-card:hover, .dairy-card-interactive:hover, .glass-panel:hover,
+  .glass-panel-elevated:hover, .glass-pop:hover,
+  div[class*="bg-white"]:hover, div[class*="bg-[#fdfcfb]"]:hover,
+  div[class*="bg-[#faf8f5]"]:hover,
+  input:focus, select:focus, textarea:focus {
+    transform: none;
+  }
 }
 
 /* ============================================================
    🐄 Calf cursor (2026-12-24) — the user's calf mascot as the
    mouse pointer, 48x48 px PNG with transparent background
    (public/calf-cursor.png, built from public/calf-cursor-source.jpg).
-   Hotspot 24 24 = centre of the calf. To remove it, delete this
+   Final design (user-approved): calf as-is, with a small classic
+   cursor arrowhead above-left of it — tilted like a real cursor,
+   terracotta outline matching the calf's collar, white inner
+   triangle, head only (no tail), not covering the calf.
+   Hotspot 14 4 = tip of the arrowhead. To remove it, delete this
    whole block — the app falls back to the normal cursor.
    Custom cursors do NOT appear in screenshots; you see it live.
    ============================================================ */
 :root {
-  --calf-cursor: url("/calf-cursor.png") 24 24, auto;
+  --calf-cursor: url("/calf-cursor.png") 14 4, auto;
 }
 html, body, a, button, input, select, textarea, label,
 [role="button"], .dairy-card-interactive {
