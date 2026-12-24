@@ -1,5 +1,5 @@
 import { Router, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { requirePermission } from '../permissions';
 
@@ -48,8 +48,9 @@ function serialize(account: any) {
 }
 
 async function findFarmerOr404(req: AuthenticatedRequest, res: Response) {
+  const db = getTenantDb(req);
   const farmerCode = req.params.farmerCode;
-  const farmer = await prisma.farmer.findUnique({ where: { farmerCode } });
+  const farmer = await db.farmer.findFirst({ where: { farmerCode } });
   if (!farmer) {
     res.status(404).json({ success: false, message: 'Farmer not found.' });
     return null;
@@ -59,15 +60,19 @@ async function findFarmerOr404(req: AuthenticatedRequest, res: Response) {
 
 // GET /api/v1/farmers/:farmerCode/bank-accounts — list, masked numbers.
 bankAccountsRouter.get('/', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const farmer = await findFarmerOr404(req, res);
     if (!farmer) return;
-    const accounts = await prisma.bankAccount.findMany({
+    const accounts = await db.bankAccount.findMany({
       where: { farmerId: farmer.farmerCode },
       orderBy: { createdAt: 'desc' },
     });
     return res.json({ success: true, count: accounts.length, data: accounts.map(serialize) });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('bankAccounts error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -75,6 +80,8 @@ bankAccountsRouter.get('/', async (req: AuthenticatedRequest, res: Response) => 
 
 // POST /api/v1/farmers/:farmerCode/bank-accounts — add account (Unverified).
 bankAccountsRouter.post('/', requirePermission('farmers:write'), async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const farmer = await findFarmerOr404(req, res);
     if (!farmer) return;
@@ -96,8 +103,9 @@ bankAccountsRouter.post('/', requirePermission('farmers:write'), async (req: Aut
       return res.status(400).json({ success: false, message: 'IFSC must look like SBIN0123456 (4 letters, 0, then 6 letters/digits).' });
     }
 
-    const account = await prisma.bankAccount.create({
+    const account = await db.bankAccount.create({
       data: {
+        tenantId,
         farmerId: farmer.farmerCode,
         accountHolderName: holderName,
         accountNumber,
@@ -109,6 +117,9 @@ bankAccountsRouter.post('/', requirePermission('farmers:write'), async (req: Aut
     // Never log the full account number.
     return res.status(201).json({ success: true, message: 'Bank account added. It must be verified before it can receive payouts.', data: serialize(account) });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('bankAccounts error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -119,16 +130,17 @@ bankAccountsRouter.post('/', requirePermission('farmers:write'), async (req: Aut
 // account for the farmer in the SAME transaction, so a farmer never has
 // two active verified beneficiaries at once.
 bankAccountsRouter.post('/:id/verify', requirePermission('farmers:write'), async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const farmer = await findFarmerOr404(req, res);
     if (!farmer) return;
 
-    const existing = await prisma.bankAccount.findUnique({ where: { id: req.params.id } });
+    const existing = await db.bankAccount.findUnique({ where: { id: req.params.id } });
     if (!existing || existing.farmerId !== farmer.farmerCode) {
       return res.status(404).json({ success: false, message: 'Bank account not found for this farmer.' });
     }
 
-    const verified = await prisma.$transaction(async (tx: any) => {
+    const verified = await db.$transaction(async (tx: any) => {
       await tx.bankAccount.updateMany({
         where: { farmerId: farmer.farmerCode, isActive: true, id: { not: existing.id } },
         data: { isActive: false },
@@ -147,6 +159,9 @@ bankAccountsRouter.post('/:id/verify', requirePermission('farmers:write'), async
 
     return res.json({ success: true, message: 'Bank account verified. Any other active account for this farmer was deactivated.', data: serialize(verified) });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('bankAccounts error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -155,21 +170,25 @@ bankAccountsRouter.post('/:id/verify', requirePermission('farmers:write'), async
 // POST /api/v1/farmers/:farmerCode/bank-accounts/:id/deactivate
 // Sets isActive false. The record is kept for audit; there is no delete.
 bankAccountsRouter.post('/:id/deactivate', requirePermission('farmers:write'), async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const farmer = await findFarmerOr404(req, res);
     if (!farmer) return;
 
-    const existing = await prisma.bankAccount.findUnique({ where: { id: req.params.id } });
+    const existing = await db.bankAccount.findUnique({ where: { id: req.params.id } });
     if (!existing || existing.farmerId !== farmer.farmerCode) {
       return res.status(404).json({ success: false, message: 'Bank account not found for this farmer.' });
     }
 
-    const deactivated = await prisma.bankAccount.update({
+    const deactivated = await db.bankAccount.update({
       where: { id: existing.id },
       data: { isActive: false },
     });
     return res.json({ success: true, message: 'Bank account deactivated. The record is kept for audit.', data: serialize(deactivated) });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('bankAccounts error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
