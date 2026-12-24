@@ -7,9 +7,21 @@ generator client {
   provider = "prisma-client-js"
 }
 
+model Tenant {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  legalName String
+  gstin     String?
+  status    String   @default("Active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
 model User {
   id           String   @id @default(uuid())
-  email        String   @unique
+  tenantId String
+  email        String
   name         String
   passwordHash String   @default("")
   role         String   @default("Operations Manager")
@@ -20,19 +32,22 @@ model User {
   lockedUntil  DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  @@unique([tenantId, email])
+  @@index([tenantId])
 }
 
 model Farmer {
   id            String   @id @default(uuid())
-  farmerCode    String   @unique
+  tenantId String
+  farmerCode    String
   name          String
   village       String
-  contactNumber String   @unique
+  contactNumber String
   cattleCount   Int      @default(0)
   shgId         String?
   gausevaStatus String   @default("Under Care")
   nutritionPlan String   @default("")
-  traceabilityId String? @unique
+  traceabilityId String?
   bankAccount   String   @default("")
   ifscCode      String   @default("")
   status        String   @default("Active")
@@ -44,11 +59,16 @@ model Farmer {
 
   collections MilkCollectionRecord[]
   bankAccounts BankAccount[]
+  @@unique([tenantId, farmerCode])
+  @@unique([tenantId, contactNumber])
+  @@unique([tenantId, traceabilityId])
+  @@index([tenantId])
 }
 
 model Cattle {
   id               String   @id @default(uuid())
-  tagNumber        String   @unique
+  tenantId String
+  tagNumber        String
   breed            String
   ageYears         Int
   lactation        Int      @default(1)
@@ -61,11 +81,14 @@ model Cattle {
   dailyFeedKg      Float    @default(28.0)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  @@unique([tenantId, tagNumber])
+  @@index([tenantId])
 }
 
 model FeedItem {
   id             String   @id @default(uuid())
-  feedCode       String   @unique
+  tenantId String
+  feedCode       String
   name           String
   type           String
   openingStockKg Float
@@ -78,11 +101,14 @@ model FeedItem {
   supplier       String   @default("")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  @@unique([tenantId, feedCode])
+  @@index([tenantId])
 }
 
 model MilkCollectionRecord {
   id             String   @id @default(uuid())
-  collectionCode String   @unique
+  tenantId String
+  collectionCode String
   farmerId       String
   farmerName     String
   date           String
@@ -96,7 +122,7 @@ model MilkCollectionRecord {
   quality        String   @default("PASS")
   ratePerLitre   Float
   payableAmount  Float
-  idempotencyKey String?  @unique
+  idempotencyKey String?
   period         String   @default("")
   pricingVersion Int      @default(1)
   testedBy       String   @default("QC Lab Desk")
@@ -104,12 +130,16 @@ model MilkCollectionRecord {
   bmcId          String?  @default("BMC-ANAND-NORTH")
   createdAt      DateTime @default(now())
 
-  farmer Farmer @relation(fields: [farmerId], references: [farmerCode])
+  farmer Farmer @relation(fields: [tenantId, farmerId], references: [tenantId, farmerCode])
+  @@unique([tenantId, collectionCode])
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId])
 }
 
 model QualityTestRecord {
   id               String   @id @default(uuid())
-  batchNumber      String   @unique
+  tenantId String
+  batchNumber      String
   sourceType       String
   sourceName       String
   quantityLitres   Float
@@ -125,11 +155,14 @@ model QualityTestRecord {
   testTime         String
   rejectionReason  String?
   createdAt        DateTime @default(now())
+  @@unique([tenantId, batchNumber])
+  @@index([tenantId])
 }
 
 model ChillingTank {
   id                  String   @id @default(uuid())
-  tankCode            String   @unique
+  tenantId String
+  tankCode            String
   name                String
   capacityLitres      Float
   currentVolumeLitres Float
@@ -140,11 +173,14 @@ model ChillingTank {
   societyId           String?  @default("SOC-ANAND-01")
   plantId             String?  @default("PLANT-ANAND-CENTRAL")
   updatedAt           DateTime @updatedAt
+  @@unique([tenantId, tankCode])
+  @@index([tenantId])
 }
 
 model ProcessingBatch {
   id                  String   @id @default(uuid())
-  batchId             String   @unique
+  tenantId String
+  batchId             String
   date                String
   pasteurizerLine     String
   inputMilkLitres     Float
@@ -158,11 +194,14 @@ model ProcessingBatch {
   completionTime      String
   operator            String
   createdAt           DateTime @default(now())
+  @@unique([tenantId, batchId])
+  @@index([tenantId])
 }
 
 model ProductMaster {
   id                String   @id @default(uuid())
-  sku               String   @unique
+  tenantId String
+  sku               String
   name              String
   category          String
   packSize          String
@@ -173,11 +212,14 @@ model ProductMaster {
   expiryDays        Int      @default(3)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+  @@unique([tenantId, sku])
+  @@index([tenantId])
 }
 
 model PackagingItem {
   id            String   @id @default(uuid())
-  itemCode      String   @unique
+  tenantId String
+  itemCode      String
   name          String
   materialType  String
   size          String
@@ -191,11 +233,14 @@ model PackagingItem {
   daysRemaining Float
   status        String   @default("Sufficient")
   updatedAt     DateTime @updatedAt
+  @@unique([tenantId, itemCode])
+  @@index([tenantId])
 }
 
 model InventoryItem {
   id             String   @id @default(uuid())
-  sku            String   @unique
+  tenantId String
+  sku            String
   name           String
   category       String
   openingBalance Int
@@ -206,11 +251,14 @@ model InventoryItem {
   totalValue     Float
   status         String   @default("Sufficient")
   updatedAt      DateTime @updatedAt
+  @@unique([tenantId, sku])
+  @@index([tenantId])
 }
 
 model DistributionRoute {
   id                 String   @id @default(uuid())
-  routeCode          String   @unique
+  tenantId String
+  routeCode          String
   routeName          String
   shift              String   @default("Morning")
   vehicleNumber      String
@@ -225,11 +273,14 @@ model DistributionRoute {
   status             String   @default("Preparing")
   stopsCount         Int      @default(5)
   updatedAt          DateTime @updatedAt
+  @@unique([tenantId, routeCode])
+  @@index([tenantId])
 }
 
 model SalesOrder {
   id                String   @id @default(uuid())
-  orderNumber       String   @unique
+  tenantId String
+  orderNumber       String
   date              String
   customerName      String
   channel           String
@@ -252,11 +303,14 @@ model SalesOrder {
   einvoiceAckDate   String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+  @@unique([tenantId, orderNumber])
+  @@index([tenantId])
 }
 
 model PaymentTransaction {
   id             String   @id @default(uuid())
-  transactionRef String   @unique
+  tenantId String
+  transactionRef String
   recipientName  String
   partyType      String
   milkLitres     Float?
@@ -274,10 +328,13 @@ model PaymentTransaction {
   utr            String?
   reconciledAt   DateTime?
   createdAt      DateTime @default(now())
+  @@unique([tenantId, transactionRef])
+  @@index([tenantId])
 }
 
 model AuditLogEntry {
   id              String   @id @default(uuid())
+  tenantId String
   timestamp       String
   userName        String
   userRole        String
@@ -289,16 +346,21 @@ model AuditLogEntry {
   milkImpactLitres Float?
   severity        String   @default("info")
   createdAt       DateTime @default(now())
+  @@index([tenantId])
 }
 
 model SystemSetting {
-  key       String   @id
+  key       String
+  tenantId String
   value     String
   updatedAt DateTime @updatedAt
+  @@id([tenantId, key])
+  @@index([tenantId])
 }
 
 model CattleReproductionRecord {
   id                   String   @id @default(uuid())
+  tenantId String
   cattleTag            String
   eventType            String   // "Heat", "Insemination", "PD_Check", "Calving", "DryOff"
   eventDate            String
@@ -309,10 +371,12 @@ model CattleReproductionRecord {
   inseminatorName      String?  @default("")
   notes                String?  @default("")
   createdAt            DateTime @default(now())
+  @@index([tenantId])
 }
 
 model VaccinationRecord {
   id                String   @id @default(uuid())
+  tenantId String
   cattleTag         String
   diseaseName       String   // "FMD", "Black Quarter", "Hemorrhagic Septicemia", "Brucellosis"
   vaccinationDate   String
@@ -321,11 +385,13 @@ model VaccinationRecord {
   batchNumber       String   @default("VAC-2026-904")
   status            String   @default("Administered") // "Administered", "Scheduled"
   createdAt         DateTime @default(now())
+  @@index([tenantId])
 }
 
 model IoTDevice {
   id              String   @id @default(uuid())
-  deviceCode      String   @unique
+  tenantId String
+  deviceCode      String
   deviceName      String
   societyId       String   @default("SOC-ANAND-01")
   deviceType      String   // "LactoscanAnalyzer", "WeighingScale", "ChillingProbe", "FlowMeter"
@@ -336,22 +402,28 @@ model IoTDevice {
   firmwareVersion String   @default("v2.4.1")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  @@unique([tenantId, deviceCode])
+  @@index([tenantId])
 }
 
 model PaymentWebhookLog {
   id                String   @id @default(uuid())
+  tenantId String
   gateway           String   // "RazorpayX", "Cashfree", "DirectIMPS"
-  eventId           String   @unique
+  eventId           String
   eventType         String
   payloadJson       String
   signatureVerified Boolean  @default(true)
   status            String   @default("Processed")
   createdAt         DateTime @default(now())
+  @@unique([tenantId, eventId])
+  @@index([tenantId])
 }
 
 // ---- R1 additions (2026-12-20): settlement ledger, SVKK modules, auth hardening ----
 model PricingVersion {
-  version       Int      @id
+  version       Int
+  tenantId String
   baseRate      Float
   fatBase       Float
   fatCoeff      Float
@@ -365,35 +437,46 @@ model PricingVersion {
   effectiveFrom DateTime @default(now())
   createdBy     String   @default("")
   createdAt     DateTime @default(now())
+  @@id([tenantId, version])
+  @@index([tenantId])
 }
 
 model RefreshToken {
   id        String    @id @default(uuid())
-  tokenHash String    @unique
+  tenantId String
+  tokenHash String
   userId    String
   expiresAt DateTime
   revokedAt DateTime?
   createdAt DateTime  @default(now())
+  @@unique([tenantId, tokenHash])
+  @@index([tenantId])
 }
 
 model RevokedToken {
   jti       String   @id
+  tenantId String
   userId    String
   expiresAt DateTime
   createdAt DateTime @default(now())
+  @@index([tenantId])
 }
 
 model PasswordResetToken {
   id        String    @id @default(uuid())
-  tokenHash String    @unique
+  tenantId String
+  tokenHash String
   userId    String
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
+  @@unique([tenantId, tokenHash])
+  @@index([tenantId])
 }
 
 model PaymentAllocation {
   id         String   @id @default(uuid())
+  tenantId String
   paymentId  String
   farmerId   String
   period     String
@@ -402,12 +485,14 @@ model PaymentAllocation {
   createdAt  DateTime @default(now())
   @@index([farmerId, period])
   @@index([paymentId])
+  @@index([tenantId])
 }
 
 model PaymentSettlement {
   id           String    @id @default(uuid())
-  settlementRef String   @unique
-  paymentId    String    @unique
+  tenantId String
+  settlementRef String
+  paymentId    String
   provider     String
   providerRef  String?
   utr          String?
@@ -416,6 +501,9 @@ model PaymentSettlement {
   bankAccountId String?
   settledAt    DateTime  @default(now())
   createdAt    DateTime  @default(now())
+  @@unique([tenantId, settlementRef])
+  @@unique([tenantId, paymentId])
+  @@index([tenantId])
 }
 
 // ---- R2 addition (2026-12-20): farmer bank-account (beneficiary) registry ----
@@ -432,6 +520,7 @@ model PaymentSettlement {
 // (see docs/PAYMENTS.md §5).
 model BankAccount {
   id                 String    @id @default(uuid())
+  tenantId String
   farmerId           String
   accountHolderName  String
   accountNumber      String
@@ -444,14 +533,16 @@ model BankAccount {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  farmer Farmer @relation(fields: [farmerId], references: [farmerCode])
+  farmer Farmer @relation(fields: [tenantId, farmerId], references: [tenantId, farmerCode])
 
   @@index([farmerId])
   @@index([farmerId, verificationStatus, isActive])
+  @@index([tenantId])
 }
 
 model InventoryMovement {
   id        String   @id @default(uuid())
+  tenantId String
   sku       String
   type      String   // In | Out | Adjustment
   quantity  Int
@@ -460,11 +551,13 @@ model InventoryMovement {
   userName  String   @default("")
   createdAt DateTime @default(now())
   @@index([sku])
+  @@index([tenantId])
 }
 
 model SoilInput {
   id          String   @id @default(uuid())
-  code        String   @unique
+  tenantId String
+  code        String
   kind        String   // Vermicompost | Biochar | VChar
   name        String
   stockKg     Float    @default(0)
@@ -473,10 +566,13 @@ model SoilInput {
   batchNo     String   @default("")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  @@unique([tenantId, code])
+  @@index([tenantId])
 }
 
 model SoilInputSale {
   id           String   @id @default(uuid())
+  tenantId String
   soilInputId  String
   quantityKg   Float
   ratePerKg    Float
@@ -485,21 +581,26 @@ model SoilInputSale {
   channel      String   @default("Direct")
   saleDate     String
   createdAt    DateTime @default(now())
+  @@index([tenantId])
 }
 
 model ShgGroup {
   id         String   @id @default(uuid())
-  code       String   @unique
+  tenantId String
+  code       String
   name       String
   village    String
   leaderName String   @default("")
   memberCount Int     @default(0)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+  @@unique([tenantId, code])
+  @@index([tenantId])
 }
 
 model ShgMember {
   id        String   @id @default(uuid())
+  tenantId String
   shgId     String
   farmerId  String?
   name      String
@@ -507,11 +608,13 @@ model ShgMember {
   role      String   @default("Member")
   createdAt DateTime @default(now())
   @@index([shgId])
+  @@index([tenantId])
 }
 
 model BilonaBatch {
   id                String   @id @default(uuid())
-  batchCode         String   @unique
+  tenantId String
+  batchCode         String
   date              String
   milkLitres        Float
   gheeKg            Float    @default(0)
@@ -520,10 +623,13 @@ model BilonaBatch {
   processingBatchId String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+  @@unique([tenantId, batchCode])
+  @@index([tenantId])
 }
 
 model TraceabilityEvent {
   id         String   @id @default(uuid())
+  tenantId String
   batchCode  String
   stage      String   // Collection | Chilling | Processing | Bilona | Packing | Sale
   actor      String   @default("")
@@ -532,11 +638,13 @@ model TraceabilityEvent {
   hash       String
   recordedAt DateTime @default(now())
   @@index([batchCode])
+  @@index([tenantId])
 }
 
 model WhatsappOrder {
   id           String   @id @default(uuid())
-  orderRef     String   @unique
+  tenantId String
+  orderRef     String
   customerName String
   phone        String
   product      String
@@ -546,10 +654,13 @@ model WhatsappOrder {
   salesOrderId String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  @@unique([tenantId, orderRef])
+  @@index([tenantId])
 }
 
 model GausevaRecord {
   id             String   @id @default(uuid())
+  tenantId String
   cattleTag      String
   eventType      String   // Checkup | Vaccination | Feed | Shelter | Retirement
   eventDate      String
@@ -557,11 +668,13 @@ model GausevaRecord {
   veterinarian   String   @default("")
   createdAt      DateTime @default(now())
   @@index([cattleTag])
+  @@index([tenantId])
 }
 
 model SyncOperation {
   id             String    @id @default(uuid())
-  operationId    String    @unique
+  tenantId String
+  operationId    String
   userId         String
   entity         String
   payloadJson    String
@@ -570,6 +683,8 @@ model SyncOperation {
   error          String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+  @@unique([tenantId, operationId])
+  @@index([tenantId])
 }
 
 // ---- R2 addition (2026-12-20): farmer self-registration + consent ----
@@ -580,8 +695,9 @@ model SyncOperation {
 // re-registering with the same phone (see docs/FARMER_REGISTRATION.md).
 model FarmerRegistration {
   id              String    @id @default(uuid())
+  tenantId String
   name            String
-  phone           String    @unique
+  phone           String
   village         String
   cattleCount     Int       @default(0)
   consentText     String
@@ -597,6 +713,8 @@ model FarmerRegistration {
   updatedAt       DateTime  @updatedAt
 
   @@index([status])
+  @@unique([tenantId, phone])
+  @@index([tenantId])
 }
 
 // ---- D6 (2026-12-21): farmer portal-access requests ----
@@ -611,6 +729,7 @@ model FarmerRegistration {
 // farmer must already exist (see FarmerRegistration for enrolment).
 model PortalAccessRequest {
   id              String    @id @default(uuid())
+  tenantId String
   farmerCode      String
   farmerName      String
   phone           String
@@ -628,4 +747,5 @@ model PortalAccessRequest {
 
   @@index([status])
   @@index([farmerCode])
+  @@index([tenantId])
 }
