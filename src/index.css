@@ -322,11 +322,15 @@ select:focus-visible, textarea:focus-visible, [role="button"]:focus-visible {
    gives those shells the same glass + hover-pop treatment:
    translucent warm surface, blur, warm border; on hover they lift,
    brighten and glow gold. Absolutely-positioned dropdown menus,
-   full-round chips and buttons are excluded on purpose.
+   full-round chips and buttons are excluded on purpose. Full-screen
+   page roots (.min-h-screen, e.g. the login page) are excluded too:
+   the rule matched the login root's bg-[#faf8f5] and its :hover
+   scale(1.005) made the whole page 392px wide at a 390px viewport
+   (a 1px horizontal overflow on phones) — cards pop, pages must not.
    ============================================================ */
-div[class*="bg-white"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]),
-div[class*="bg-[#fdfcfb]"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]),
-div[class*="bg-[#faf8f5]"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]) {
+div[class*="bg-white"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]):not(.min-h-screen),
+div[class*="bg-[#fdfcfb]"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]):not(.min-h-screen),
+div[class*="bg-[#faf8f5]"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]):not(.min-h-screen) {
   background-color: rgba(255, 253, 248, 0.82);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -342,9 +346,9 @@ div[class*="bg-[#faf8f5]"]:not([class*="absolute"]):not([class*="rounded-full"])
     background-color 0.35s ease,
     filter 0.35s ease;
 }
-div[class*="bg-white"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]):hover,
-div[class*="bg-[#fdfcfb]"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]):hover,
-div[class*="bg-[#faf8f5]"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]):hover {
+div[class*="bg-white"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]):not(.min-h-screen):hover,
+div[class*="bg-[#fdfcfb]"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]):not(.min-h-screen):hover,
+div[class*="bg-[#faf8f5]"]:not([class*="absolute"]):not([class*="rounded-full"]):not([class*="rounded-md"]):not(.min-h-screen):hover {
   transform: translateY(-4px) scale(1.005);
   background-color: rgba(255, 253, 248, 0.95);
   filter: brightness(1.03);
