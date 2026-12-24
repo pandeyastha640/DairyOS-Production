@@ -1,5 +1,5 @@
 import { Router, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { writeAudit, genCode, today, asNumber, handleRouteError } from './svkkHelpers';
 
@@ -9,8 +9,9 @@ const SOIL_KINDS = ['Vermicompost', 'Biochar', 'VChar'] as const;
 
 // GET /api/v1/soil — list soil inputs
 soilRouter.get('/', async (_req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(_req);
   try {
-    const inputs = await prisma.soilInput.findMany({ orderBy: { createdAt: 'desc' } });
+    const inputs = await db.soilInput.findMany({ orderBy: { createdAt: 'desc' } });
     return res.json({ success: true, count: inputs.length, data: inputs });
   } catch (error: any) {
     return handleRouteError(res, error, 'Could not list soil inputs.');
@@ -19,11 +20,12 @@ soilRouter.get('/', async (_req: AuthenticatedRequest, res: Response) => {
 
 // GET /api/v1/soil/sales — list soil input sales
 soilRouter.get('/sales', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { soilInputId } = req.query;
     const where: any = {};
     if (typeof soilInputId === 'string' && soilInputId) where.soilInputId = soilInputId;
-    const sales = await prisma.soilInputSale.findMany({ where, orderBy: { createdAt: 'desc' } });
+    const sales = await db.soilInputSale.findMany({ where, orderBy: { createdAt: 'desc' } });
     return res.json({ success: true, count: sales.length, data: sales });
   } catch (error: any) {
     return handleRouteError(res, error, 'Could not list soil input sales.');
@@ -32,8 +34,9 @@ soilRouter.get('/sales', async (req: AuthenticatedRequest, res: Response) => {
 
 // GET /api/v1/soil/:id — one soil input, 404 if missing (no fabrication)
 soilRouter.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const input = await prisma.soilInput.findFirst({
+    const input = await db.soilInput.findFirst({
       where: { OR: [{ id: req.params.id }, { code: req.params.id }] },
     });
     if (!input) return res.status(404).json({ success: false, message: 'Soil input not found.' });
@@ -45,6 +48,8 @@ soilRouter.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
 
 // POST /api/v1/soil — create a soil input
 soilRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const { code, kind, name, stockKg, unitCostPerKg, source = '', batchNo = '' } = req.body;
     if (!name || typeof name !== 'string' || !name.trim()) {
@@ -62,9 +67,9 @@ soilRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
       return res.status(400).json({ success: false, message: 'stockKg and unitCostPerKg must be 0 or more.' });
     }
     const assignedCode = code && typeof code === 'string' && code.trim() ? code.trim() : genCode('SOIL');
-    const created = await prisma.$transaction(async (tx) => {
+    const created = await db.$transaction(async (tx) => {
       const row = await tx.soilInput.create({
-        data: { code: assignedCode, kind, name: name.trim(), stockKg: stock, unitCostPerKg: unitCost, source, batchNo },
+        data: { tenantId, code: assignedCode, kind, name: name.trim(), stockKg: stock, unitCostPerKg: unitCost, source, batchNo },
       });
       await writeAudit(tx, req, {
         module: 'Soil Inputs',
@@ -82,9 +87,10 @@ soilRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
 
 // PUT /api/v1/soil/:id — update a soil input (stock is only changed by sales, never trusted from the client here)
 soilRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { name, kind, unitCostPerKg, source, batchNo } = req.body;
-    const existing = await prisma.soilInput.findFirst({
+    const existing = await db.soilInput.findFirst({
       where: { OR: [{ id: req.params.id }, { code: req.params.id }] },
     });
     if (!existing) return res.status(404).json({ success: false, message: 'Soil input not found.' });
@@ -95,7 +101,7 @@ soilRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => {
     if (unitCost !== undefined && unitCost !== null && unitCost < 0) {
       return res.status(400).json({ success: false, message: 'unitCostPerKg must be 0 or more.' });
     }
-    const updated = await prisma.$transaction(async (tx) => {
+    const updated = await db.$transaction(async (tx) => {
       const row = await tx.soilInput.update({
         where: { id: existing.id },
         data: {
@@ -122,19 +128,20 @@ soilRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => {
 
 // DELETE /api/v1/soil/:id — blocked with 409 while sales reference it
 soilRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const existing = await prisma.soilInput.findFirst({
+    const existing = await db.soilInput.findFirst({
       where: { OR: [{ id: req.params.id }, { code: req.params.id }] },
     });
     if (!existing) return res.status(404).json({ success: false, message: 'Soil input not found.' });
-    const saleCount = await prisma.soilInputSale.count({ where: { soilInputId: existing.id } });
+    const saleCount = await db.soilInputSale.count({ where: { soilInputId: existing.id } });
     if (saleCount > 0) {
       return res.status(409).json({
         success: false,
         message: `Cannot delete ${existing.code}: ${saleCount} recorded sale(s) reference it.`,
       });
     }
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await tx.soilInput.delete({ where: { id: existing.id } });
       await writeAudit(tx, req, {
         module: 'Soil Inputs',
@@ -151,6 +158,8 @@ soilRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response) => {
 
 // POST /api/v1/soil/sales — record a sale; stock decrements transactionally, 409 on insufficient stock
 soilRouter.post('/sales', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const { soilInputId, quantityKg, ratePerKg, buyer, channel = 'Direct', saleDate } = req.body;
     if (!soilInputId || typeof soilInputId !== 'string') {
@@ -167,7 +176,7 @@ soilRouter.post('/sales', async (req: AuthenticatedRequest, res: Response) => {
     if (rate === null || rate < 0) {
       return res.status(400).json({ success: false, message: 'ratePerKg must be 0 or more.' });
     }
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await db.$transaction(async (tx) => {
       const input = await tx.soilInput.findFirst({
         where: { OR: [{ id: soilInputId }, { code: soilInputId }] },
       });
@@ -186,6 +195,7 @@ soilRouter.post('/sales', async (req: AuthenticatedRequest, res: Response) => {
       const totalAmount = +(qty * rate).toFixed(2);
       const sale = await tx.soilInputSale.create({
         data: {
+          tenantId,
           soilInputId: input.id,
           quantityKg: qty,
           ratePerKg: rate,
