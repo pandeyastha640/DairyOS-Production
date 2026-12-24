@@ -33,12 +33,16 @@ npx prisma db push
 ```
 
 `prisma/migrations/0001_init/migration.sql` is hand-written SQLite DDL
-covering the full current schema — all 36 models in `prisma/schema.prisma`
-(20 original + 16 R1 additions, including `PricingVersion`,
-`PaymentAllocation`, `PaymentSettlement`, `InventoryMovement`,
-`SoilInput`, `ShgGroup`, `BilonaBatch`, `TraceabilityEvent`,
-`SyncOperation`). It was validated by applying it to an empty SQLite
-database (`sqlite3` — 36 tables created). Keep it in sync with the schema
+covering the full current schema — all 39 models in `prisma/schema.prisma`
+(36 in `0001_init`: 20 original + 16 R1 additions, including
+`PricingVersion`, `PaymentAllocation`, `PaymentSettlement`,
+`InventoryMovement`, `SoilInput`, `ShgGroup`, `BilonaBatch`,
+`TraceabilityEvent`, `SyncOperation`; plus `FarmerRegistration`,
+`BankAccount` and `PortalAccessRequest` from migrations
+`0002_farmer_registration`, `0003_bank_accounts` and
+`0004_portal_access_requests`). It was validated by applying it to an
+empty SQLite database (`sqlite3` — 39 tables created; 40 including the
+`_prisma_migrations` table). Keep it in sync with the schema
 whenever models change; do not edit it to fix a live database — write a
 new migration instead.
 
