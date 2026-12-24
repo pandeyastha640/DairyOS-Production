@@ -169,7 +169,7 @@ export const PackagingManagementPage: React.FC<PackagingManagementPageProps> = (
                     </span>
                   </td>
                   <td className="px-4 py-3.5">{item.openingStock.toLocaleString()}</td>
-                  <td className="px-4 py-3.5 font-bold text-emerald-700">
+                  <td className="px-4 py-3.5 font-bold text-forest-700">
                     {item.purchased > 0 ? `+${item.purchased.toLocaleString()}` : '—'}
                   </td>
                   <td className="px-4 py-3.5 text-stone-600">-{item.consumed.toLocaleString()}</td>
@@ -180,7 +180,7 @@ export const PackagingManagementPage: React.FC<PackagingManagementPageProps> = (
                     <span className={`px-2 py-0.5 rounded-md font-mono text-[11px] ${
                       item.daysRemaining <= 2.5
                         ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-cream-100 text-forest-700 border border-gold-200'
                     }`}>
                       {item.daysRemaining} days
                     </span>
