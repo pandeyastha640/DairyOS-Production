@@ -198,8 +198,8 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       {savedNotice && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2.5 shadow-xs animate-in fade-in duration-200">
-          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+        <div className="p-4 bg-cream-100 border border-gold-200 text-forest-800 rounded-xl text-xs font-semibold flex items-center gap-2.5 shadow-xs animate-in fade-in duration-200">
+          <CheckCircle2 className="w-4 h-4 text-forest-700 shrink-0" />
           <span>{IS_STATIC_DEMO_MODE ? 'Configuration saved successfully! (Demo environment state)' : 'Configuration saved on the server and reloaded.'}</span>
         </div>
       )}
@@ -325,22 +325,22 @@ export const SettingsPage: React.FC = () => {
             <div className="p-4 bg-cream-50/60 rounded-xl border border-[#ede8df] space-y-1.5 shadow-2xs">
               <div className="text-sm font-bold text-forest-950 font-sans">Main Dairy Processing Plant</div>
               <div className="text-stone-500">GIDC Anand &bull; HTST Line 1 & 2 &bull; 15,000 LPH Capacity</div>
-              <div className="text-emerald-800 font-sans font-bold mt-1 text-[11px]">Status: Active Commercial Operations</div>
+              <div className="text-forest-800 font-sans font-bold mt-1 text-[11px]">Status: Active Commercial Operations</div>
             </div>
             <div className="p-4 bg-cream-50/60 rounded-xl border border-[#ede8df] space-y-1.5 shadow-2xs">
               <div className="text-sm font-bold text-forest-950 font-sans">Anand Collection Centre 01</div>
               <div className="text-stone-500">Station Road Hub &bull; 12 Village Pourers Enrolled</div>
-              <div className="text-emerald-800 font-sans font-bold mt-1 text-[11px]">Status: Online Weighbridge & Milk Analyzer</div>
+              <div className="text-forest-800 font-sans font-bold mt-1 text-[11px]">Status: Online Weighbridge & Milk Analyzer</div>
             </div>
             <div className="p-4 bg-cream-50/60 rounded-xl border border-[#ede8df] space-y-1.5 shadow-2xs">
               <div className="text-sm font-bold text-forest-950 font-sans">Baroda Bulk Chilling Unit</div>
               <div className="text-stone-500">Alkapuri Depot &bull; 5,000 L Silo &bull; Chilling to 3.8°C</div>
-              <div className="text-emerald-800 font-sans font-bold mt-1 text-[11px]">Status: Direct Farm Inward Active</div>
+              <div className="text-forest-800 font-sans font-bold mt-1 text-[11px]">Status: Direct Farm Inward Active</div>
             </div>
             <div className="p-4 bg-cream-50/60 rounded-xl border border-[#ede8df] space-y-1.5 shadow-2xs">
               <div className="text-sm font-bold text-forest-950 font-sans">Mehsana Procurement Hub</div>
               <div className="text-stone-500">Northern Cattle Cluster &bull; Fodder Silage Bank</div>
-              <div className="text-emerald-800 font-sans font-bold mt-1 text-[11px]">Status: Operational Network</div>
+              <div className="text-forest-800 font-sans font-bold mt-1 text-[11px]">Status: Operational Network</div>
             </div>
           </div>
         </div>
@@ -390,7 +390,7 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <div className="p-3.5 bg-cream-50/70 rounded-xl border border-[#ede8df] font-mono text-stone-800">
-            Example at current values: Fat 4.5%, SNF 8.7% &rarr; Rate = ₹{(parseFloat(baseMilkRate) || DEFAULT_PRICING.baseRate).toFixed(2)} + (0.5 &times; {(parseFloat(fatMultiplier) || DEFAULT_PRICING.fatCoeff).toFixed(2)}) + (0.2 &times; {(parseFloat(snfMultiplier) || DEFAULT_PRICING.snfCoeff).toFixed(2)}) = <strong className="text-emerald-800 font-extrabold text-sm">₹{((parseFloat(baseMilkRate) || DEFAULT_PRICING.baseRate) + 0.5 * (parseFloat(fatMultiplier) || DEFAULT_PRICING.fatCoeff) + 0.2 * (parseFloat(snfMultiplier) || DEFAULT_PRICING.snfCoeff)).toFixed(2)} / Litre</strong>
+            Example at current values: Fat 4.5%, SNF 8.7% &rarr; Rate = ₹{(parseFloat(baseMilkRate) || DEFAULT_PRICING.baseRate).toFixed(2)} + (0.5 &times; {(parseFloat(fatMultiplier) || DEFAULT_PRICING.fatCoeff).toFixed(2)}) + (0.2 &times; {(parseFloat(snfMultiplier) || DEFAULT_PRICING.snfCoeff).toFixed(2)}) = <strong className="text-forest-800 font-extrabold text-sm">₹{((parseFloat(baseMilkRate) || DEFAULT_PRICING.baseRate) + 0.5 * (parseFloat(fatMultiplier) || DEFAULT_PRICING.fatCoeff) + 0.2 * (parseFloat(snfMultiplier) || DEFAULT_PRICING.snfCoeff)).toFixed(2)} / Litre</strong>
           </div>
         </div>
       )}
