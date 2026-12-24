@@ -143,7 +143,7 @@ export const TankerClearanceModal: React.FC<TankerClearanceModalProps> = ({
             <dt>Quality result</dt><dd className="font-bold">{testRecord.result || testRecord.quality || 'Not available'}</dd>
           </dl>
           <p className="text-xs text-stone-600">No signature, license, laboratory accreditation, vehicle clearance, or backend record is created.</p>
-          <button type="button" onClick={onClose} className="min-h-10 rounded-lg bg-[#1b4332] px-4 font-semibold text-white">Close</button>
+          <button type="button" onClick={onClose} className="min-h-10 rounded-lg bg-[#8a3413] px-4 font-semibold text-white">Close</button>
         </div>
       </Modal>
     );
@@ -168,7 +168,7 @@ export const TankerClearanceModal: React.FC<TankerClearanceModalProps> = ({
         {/* Certificate Actions Header */}
         <div className="flex items-center justify-between p-3 bg-slate-100 rounded-lg text-xs font-mono">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse" />
+            <span className="w-2.5 h-2.5 rounded-full bg-forest-600 animate-pulse" />
             <span className="font-bold text-slate-900">{c.certificateNumber}</span>
             <span className="text-slate-500">| FSSAI Form E</span>
           </div>
@@ -204,7 +204,7 @@ export const TankerClearanceModal: React.FC<TankerClearanceModalProps> = ({
             <button
               onClick={handleCertify}
               disabled={certifying || certifiedSuccess}
-              className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
+              className="px-3 py-1.5 bg-forest-700 hover:bg-forest-800 text-white font-semibold rounded flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>{certifiedSuccess ? 'Consignment Cleared!' : 'Certify & Authorize Intake'}</span>
@@ -215,9 +215,9 @@ export const TankerClearanceModal: React.FC<TankerClearanceModalProps> = ({
         {/* Certificate Formal Paper Container */}
         <div className="bg-white border-2 border-slate-300 rounded-xl p-6 text-slate-900 shadow-sm space-y-4 font-sans text-xs">
           {/* Official Letterhead */}
-          <div className="border-b-2 border-emerald-800 pb-4 flex items-start justify-between">
+          <div className="border-b-2 border-forest-800 pb-4 flex items-start justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-emerald-800 text-white rounded-xl flex items-center justify-center font-bold text-lg shadow-sm">
+              <div className="w-12 h-12 bg-forest-800 text-white rounded-xl flex items-center justify-center font-bold text-lg shadow-sm">
                 <FlaskConical className="w-7 h-7" />
               </div>
               <div>
@@ -234,7 +234,7 @@ export const TankerClearanceModal: React.FC<TankerClearanceModalProps> = ({
             </div>
 
             <div className="text-right font-mono text-[11px]">
-              <div className="text-emerald-800 font-bold">CERTIFICATE OF ANALYSIS</div>
+              <div className="text-forest-800 font-bold">CERTIFICATE OF ANALYSIS</div>
               <div className="text-slate-500">Date: {c.issuedDate}</div>
               <div className="text-[10px] text-slate-400">Valid: {c.validUntil}</div>
             </div>
@@ -248,7 +248,7 @@ export const TankerClearanceModal: React.FC<TankerClearanceModalProps> = ({
             </div>
             <div>
               <span className="text-[10px] text-slate-500">Tanker Vehicle No:</span>
-              <div className="font-bold text-emerald-800">{cons.tankerRegistration || 'GJ-07-TY-4421'}</div>
+              <div className="font-bold text-forest-800">{cons.tankerRegistration || 'GJ-07-TY-4421'}</div>
             </div>
             <div>
               <span className="text-[10px] text-slate-500">Source Dispatch Unit:</span>
@@ -263,7 +263,7 @@ export const TankerClearanceModal: React.FC<TankerClearanceModalProps> = ({
           {/* Section 1: Physicochemical Analysis Table */}
           <div>
             <div className="font-bold text-xs uppercase text-slate-800 mb-1 flex items-center gap-1.5">
-              <Award className="w-3.5 h-3.5 text-emerald-700" />
+              <Award className="w-3.5 h-3.5 text-forest-700" />
               <span>Table 1: Physicochemical & Compositional Parameters</span>
             </div>
             <table className="w-full border border-slate-200 rounded text-left text-xs">
@@ -280,31 +280,31 @@ export const TankerClearanceModal: React.FC<TankerClearanceModalProps> = ({
                   <td className="p-2">Milk Fat Content</td>
                   <td className="p-2 font-bold text-slate-900">{chem.fatPercentage}%</td>
                   <td className="p-2 text-slate-600">≥ 3.50% (Cow) / ≥ 6.00% (Buffalo)</td>
-                  <td className="p-2 text-right text-emerald-700 font-bold">COMPLIANT</td>
+                  <td className="p-2 text-right text-forest-700 font-bold">COMPLIANT</td>
                 </tr>
                 <tr>
                   <td className="p-2">Solids-Not-Fat (SNF)</td>
                   <td className="p-2 font-bold text-slate-900">{chem.snfPercentage}%</td>
                   <td className="p-2 text-slate-600">≥ 8.50%</td>
-                  <td className="p-2 text-right text-emerald-700 font-bold">COMPLIANT</td>
+                  <td className="p-2 text-right text-forest-700 font-bold">COMPLIANT</td>
                 </tr>
                 <tr>
                   <td className="p-2">CLR @ 20°C (Specific Gravity)</td>
                   <td className="p-2 font-bold text-slate-900">{chem.clrReadingAt20C}</td>
                   <td className="p-2 text-slate-600">28.0 - 30.5</td>
-                  <td className="p-2 text-right text-emerald-700 font-bold">COMPLIANT</td>
+                  <td className="p-2 text-right text-forest-700 font-bold">COMPLIANT</td>
                 </tr>
                 <tr>
                   <td className="p-2">Titratable Acidity (% Lactic Acid)</td>
                   <td className="p-2 font-bold text-slate-900">{chem.acidityAsLacticAcidPct}%</td>
                   <td className="p-2 text-slate-600">{chem.fssaiAcidityStandard}</td>
-                  <td className="p-2 text-right text-emerald-700 font-bold">COMPLIANT</td>
+                  <td className="p-2 text-right text-forest-700 font-bold">COMPLIANT</td>
                 </tr>
                 <tr>
                   <td className="p-2">Arrival Receiving Temperature</td>
                   <td className="p-2 font-bold text-slate-900">{chem.arrivalTemperatureC}°C</td>
                   <td className="p-2 text-slate-600">{chem.fssaiTempStandard}</td>
-                  <td className="p-2 text-right text-emerald-700 font-bold">OPTIMAL</td>
+                  <td className="p-2 text-right text-forest-700 font-bold">OPTIMAL</td>
                 </tr>
               </tbody>
             </table>
@@ -323,7 +323,7 @@ export const TankerClearanceModal: React.FC<TankerClearanceModalProps> = ({
                     <div className="font-bold text-slate-800">{item.parameter}</div>
                     <div className="text-[10px] text-slate-500">{item.result}</div>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gold-100 text-forest-800 border border-gold-500">
                     {item.status}
                   </span>
                 </div>
@@ -335,12 +335,12 @@ export const TankerClearanceModal: React.FC<TankerClearanceModalProps> = ({
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
             <div>
               <span className="text-[10px] text-slate-500">MBRT Reduction Time:</span>
-              <div className="font-bold text-emerald-800">{micro.mbrtReductionHours} Hours</div>
+              <div className="font-bold text-forest-800">{micro.mbrtReductionHours} Hours</div>
               <div className="text-[10px] text-slate-500">{micro.mbrtGrade}</div>
             </div>
             <div>
               <span className="text-[10px] text-slate-500">Beta-Lactam Antibiotics:</span>
-              <div className="font-bold text-emerald-800">NOT DETECTED</div>
+              <div className="font-bold text-forest-800">NOT DETECTED</div>
               <div className="text-[10px] text-slate-500">&lt; 2.0 ppb threshold</div>
             </div>
             <div>
@@ -350,7 +350,7 @@ export const TankerClearanceModal: React.FC<TankerClearanceModalProps> = ({
             </div>
             <div>
               <span className="text-[10px] text-slate-500">Assay Verdict:</span>
-              <div className="font-bold text-emerald-800 uppercase">{verd.clearanceStatus?.split(' ')[0] || 'PASS'}</div>
+              <div className="font-bold text-forest-800 uppercase">{verd.clearanceStatus?.split(' ')[0] || 'PASS'}</div>
               <div className="text-[10px] text-slate-500">Cleared for intake</div>
             </div>
           </div>
@@ -362,7 +362,7 @@ export const TankerClearanceModal: React.FC<TankerClearanceModalProps> = ({
               <div>
                 <div className="font-bold text-slate-900">VERIFIED FSSAI DIGITAL RECORD</div>
                 <div className="text-[10px] text-slate-500">Hash: {verd.digitalSignatureHash}</div>
-                <div className="text-[10px] text-emerald-800 font-bold">Route Target: {verd.destinationTank}</div>
+                <div className="text-[10px] text-forest-800 font-bold">Route Target: {verd.destinationTank}</div>
               </div>
             </div>
 
