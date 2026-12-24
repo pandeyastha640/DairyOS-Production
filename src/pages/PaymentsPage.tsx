@@ -113,9 +113,9 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({ payments: propPaymen
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
             onClick={() => setIsBatchPayoutModalOpen(true)}
-            className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 bg-forest-700 hover:bg-forest-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <Zap className="w-4 h-4 text-emerald-200" />
+            <Zap className="w-4 h-4 text-gold-200" />
             <span>Run payout simulation</span>
           </button>
 
