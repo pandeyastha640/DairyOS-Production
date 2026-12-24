@@ -11,13 +11,15 @@ import {
   getClientIp,
   hashToken,
   isDemoAuthEnabled,
+  isLoginLocked,
   readRefreshCookie,
   registerFailedLogin,
   setRefreshCookie,
   setSessionCookie,
   optionalAuthenticate,
 } from '../middleware/auth';
-import { buildOtpAuthUrl, generateTotpSecret, verifyTotpCode } from '../totp';
+import { buildOtpAuthUrl, decryptTotpSecret, encryptTotpSecret, generateTotpSecret, verifyTotpCode } from '../totp';
+import { normalizeRole } from '../permissions';
 import { buildPasswordResetUrl, isMailConfigured, sendPasswordResetEmail } from '../email/mailer';
 
 export const authRouter = Router();
@@ -101,7 +103,9 @@ authRouter.post('/login', async (req: Request, res: Response) => {
       });
     }
 
-    if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
+    // Per email+IP lockout (in-memory only): a lock from one IP must never
+    // lock the account out for everybody else.
+    if (isLoginLocked(normalizedEmail, ip)) {
       return res.status(403).json({
         success: false,
         message: 'Account locked. Try again later.',
@@ -137,13 +141,29 @@ authRouter.post('/login', async (req: Request, res: Response) => {
     clearLoginAttempts(normalizedEmail, ip);
 
     // MFA gate: no session is issued until a valid TOTP code is presented.
+    // The stored secret may be AES-256-GCM encrypted (see totp.ts);
+    // decryptTotpSecret() also passes legacy plaintext secrets through.
     if (user.mfaEnabled) {
-      if (typeof totpCode !== 'string' || !verifyTotpCode(user.mfaSecret || '', totpCode)) {
+      if (typeof totpCode !== 'string' || !verifyTotpCode(decryptTotpSecret(user.mfaSecret || ''), totpCode)) {
         return res.status(401).json({
           success: false,
           message: 'A valid MFA code is required to sign in.',
         });
       }
+    }
+
+    // MFA is mandatory for Admin / Finance Manager accounts. Demo
+    // (@dairyos.enterprise) sample accounts are exempt: they exist only
+    // for local evaluation and have no MFA enrolled.
+    if (
+      ['Admin', 'Finance Manager'].includes(normalizeRole(user.role)) &&
+      !user.email.endsWith('@dairyos.enterprise') &&
+      !user.mfaEnabled
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'MFA setup is required for this role.',
+      });
     }
 
     const sessionUser = sessionUserFor(user);
@@ -161,7 +181,6 @@ authRouter.post('/login', async (req: Request, res: Response) => {
     return res.status(500).json({
       success: false,
       message: 'Internal server error during authentication',
-      error: error.message,
     });
   }
 });
@@ -237,7 +256,10 @@ authRouter.post('/request-password-reset', async (req: Request, res: Response) =
 });
 
 // POST /api/v1/auth/reset-password
-authRouter.post('/reset-password', async (req: Request, res: Response) => {
+// Optional auth: if the caller is signed in (e.g. resetting their own
+// password from a settings page), the current session's jti is revoked
+// below so the old session cannot survive the password change.
+authRouter.post('/reset-password', optionalAuthenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { token, newPassword } = req.body;
     if (typeof token !== 'string' || !token || typeof newPassword !== 'string' || newPassword.length < 8) {
@@ -269,6 +291,14 @@ authRouter.post('/reset-password', async (req: Request, res: Response) => {
       });
     });
 
+    // Also revoke the caller's current access JWT (if any): a password
+    // change must end every existing session, not just refresh tokens.
+    try {
+      await revokeAccessJti(req);
+    } catch (revokeError: any) {
+      console.error('Password-reset session revocation error:', revokeError);
+    }
+
     return res.json({ success: true, message: 'Password has been reset. Sign in with your new password.' });
   } catch (error: any) {
     console.error('Password-reset error:', error);
@@ -277,13 +307,15 @@ authRouter.post('/reset-password', async (req: Request, res: Response) => {
 });
 
 // POST /api/v1/auth/mfa/setup — logged-in user; generates a TOTP secret and
-// stores it, but does NOT enable MFA until /mfa/verify succeeds.
+// stores it ENCRYPTED (AES-256-GCM, see totp.ts), but does NOT enable MFA
+// until /mfa/verify succeeds. The plaintext secret is returned once, for
+// the QR code / manual entry — it is never stored or logged in plaintext.
 authRouter.post('/mfa/setup', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const secret = generateTotpSecret();
     await prisma.user.update({
       where: { id: req.user!.id },
-      data: { mfaSecret: secret },
+      data: { mfaSecret: encryptTotpSecret(secret) },
     });
     return res.json({
       success: true,
@@ -292,6 +324,7 @@ authRouter.post('/mfa/setup', authenticate, async (req: AuthenticatedRequest, re
       otpauthUrl: buildOtpAuthUrl(secret, req.user!.email),
     });
   } catch (error: any) {
+    console.error('auth error:', error);
     return res.status(500).json({ success: false, message: 'Could not set up MFA.' });
   }
 });
@@ -307,7 +340,7 @@ authRouter.post('/mfa/verify', authenticate, async (req: AuthenticatedRequest, r
     if (!user || !user.mfaSecret) {
       return res.status(400).json({ success: false, message: 'MFA setup has not been started. Call /auth/mfa/setup first.' });
     }
-    if (!verifyTotpCode(user.mfaSecret, code)) {
+    if (!verifyTotpCode(decryptTotpSecret(user.mfaSecret), code)) {
       return res.status(401).json({ success: false, message: 'Invalid MFA code.' });
     }
     await prisma.user.update({
@@ -316,6 +349,7 @@ authRouter.post('/mfa/verify', authenticate, async (req: AuthenticatedRequest, r
     });
     return res.json({ success: true, message: 'MFA enabled.', mfaEnabled: true });
   } catch (error: any) {
+    console.error('auth error:', error);
     return res.status(500).json({ success: false, message: 'Could not verify MFA code.' });
   }
 });
@@ -332,7 +366,14 @@ authRouter.post('/refresh', async (req: Request, res: Response) => {
     }
 
     const record = await prisma.refreshToken.findUnique({ where: { tokenHash: hashToken(presented) } });
-    if (!record || record.revokedAt || record.expiresAt.getTime() <= Date.now()) {
+    if (!record || record.expiresAt.getTime() <= Date.now()) {
+      return res.status(401).json({ success: false, message: 'Refresh token is invalid or expired.' });
+    }
+    // Reuse detection: a refresh token is revoked the moment it is used to
+    // rotate. Presenting an already-revoked token means it was stolen (or
+    // replayed), so revoke ALL of the user's refresh tokens and 401.
+    if (record.revokedAt) {
+      await revokeAllRefreshTokens(record.userId);
       return res.status(401).json({ success: false, message: 'Refresh token is invalid or expired.' });
     }
 
@@ -367,57 +408,6 @@ authRouter.post('/refresh', async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('Refresh error:', error);
     return res.status(500).json({ success: false, message: 'Could not refresh session.' });
-  }
-});
-
-// POST /api/v1/auth/demo-switch
-// Instant switch for demo/evaluation mode
-authRouter.post('/demo-switch', async (req: Request, res: Response) => {
-  if (!isDemoAuthEnabled()) {
-    return res.status(404).json({ success: false, message: 'Demo authentication is disabled.' });
-  }
-
-  try {
-    const { role } = req.body;
-    const demoRoles = ['CEO', 'COO', 'Operations Manager', 'Admin', 'Plant Manager', 'Procurement Manager', 'Finance Manager', 'Field Staff'];
-    if (typeof role !== 'string' || !demoRoles.includes(role)) {
-      return res.status(400).json({ success: false, message: 'Role parameter required' });
-    }
-
-    let user = await prisma.user.findFirst({
-      where: { role },
-    });
-
-    if (!user) {
-      // Create user if not yet present
-      const randomPassword = crypto.randomBytes(32).toString('hex');
-      const randomPasswordHash = await bcrypt.hash(randomPassword, 10);
-      user = await prisma.user.create({
-        data: {
-          email: `${role.toLowerCase().replace(/\s+/g, '.')}@dairyos.enterprise`,
-          name: `${role} Officer`,
-          role,
-          passwordHash: randomPasswordHash,
-        },
-      });
-    }
-
-    setSessionCookie(res, { id: user.id, email: user.email, name: user.name, role: user.role });
-    return res.json({
-      success: true,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-      },
-    });
-  } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      message: 'Error switching demo user',
-      error: error.message,
-    });
   }
 });
 
@@ -475,10 +465,10 @@ authRouter.get('/me', optionalAuthenticate, async (req: AuthenticatedRequest, re
       user,
     });
   } catch (error: any) {
+    console.error('Profile fetch error:', error);
     return res.status(500).json({
       success: false,
       message: 'Failed to retrieve profile',
-      error: error.message,
     });
   }
 });
