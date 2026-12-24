@@ -39,10 +39,10 @@ export const FinanceProfitabilityPage: React.FC = () => {
   const breakdown = profitability.operatingCostBreakdown;
 
   const costSlices = [
-    { label: 'Farmer Milk Procurement', value: breakdown.milkProcurement, color: '#1b4332' },
-    { label: 'Own Cattle Feed & Fodder', value: breakdown.cattleFeed, color: '#2d6a4f' },
+    { label: 'Farmer Milk Procurement', value: breakdown.milkProcurement, color: '#8a3413' },
+    { label: 'Own Cattle Feed & Fodder', value: breakdown.cattleFeed, color: '#b4471f' },
     { label: 'Plant Processing & Steam', value: breakdown.dairyProcessing, color: '#40916c' },
-    { label: 'Labour & Dairy Staff', value: breakdown.labourStaff, color: '#52b788' },
+    { label: 'Labour & Dairy Staff', value: breakdown.labourStaff, color: '#c59b27' },
     { label: 'Packaging Materials', value: breakdown.packagingMaterial, color: '#c59b27' },
     { label: 'Fleet Transport & Diesel', value: breakdown.transportLogistics, color: '#d97706' },
     {
@@ -87,8 +87,8 @@ export const FinanceProfitabilityPage: React.FC = () => {
         dateFilter={currentDateFilter}
         statusBadge="Margin Healthy: 24.8%"
         actions={
-          <div className="flex items-center gap-2 text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-3.5 py-2 rounded-xl shadow-2xs font-sans">
-            <ShieldCheck className="w-4 h-4 text-emerald-700" />
+          <div className="flex items-center gap-2 text-xs font-semibold bg-cream-100 text-forest-800 border border-gold-200 px-3.5 py-2 rounded-xl shadow-2xs font-sans">
+            <ShieldCheck className="w-4 h-4 text-forest-700" />
             <span>Target Gross Margin Met: {profitability.grossMarginPct}%</span>
           </div>
         }
@@ -183,14 +183,14 @@ export const FinanceProfitabilityPage: React.FC = () => {
                 <span className="text-stone-400">÷</span>
                 <span>Litres Processed ({processedLitres.toLocaleString()} L)</span>
                 <span className="text-stone-400">=</span>
-                <span className="text-2xl text-emerald-800 font-extrabold">
+                <span className="text-2xl text-forest-800 font-extrabold">
                   ₹{profitability.costPerLitre.toFixed(2)} / Litre
                 </span>
               </div>
             </div>
             <div className="text-right text-xs text-stone-500 font-sans">
               <span>Realization: ₹{profitability.revenuePerLitre.toFixed(2)}/L</span>
-              <div className="text-sm font-bold text-emerald-800 font-mono mt-0.5">
+              <div className="text-sm font-bold text-forest-800 font-mono mt-0.5">
                 Unit Spread: +₹{profitability.profitPerLitre.toFixed(2)} / Litre
               </div>
             </div>
@@ -225,12 +225,12 @@ export const FinanceProfitabilityPage: React.FC = () => {
               </div>
 
               {/* Stream 1 Card */}
-              <div className="p-4 bg-emerald-50/70 rounded-xl border border-emerald-200/80 font-mono text-xs space-y-2">
-                <div className="flex justify-between items-center font-sans font-bold text-emerald-950">
+              <div className="p-4 bg-cream-100/70 rounded-xl border border-gold-200/80 font-mono text-xs space-y-2">
+                <div className="flex justify-between items-center font-sans font-bold text-forest-950">
                   <span>
                     SOURCE 1: OWN CATTLE HERD ({reconciliation.ownProductionLitres.toLocaleString()} L)
                   </span>
-                  <span className="text-[11px] bg-emerald-100 px-2.5 py-0.5 rounded-full text-emerald-900 font-semibold border border-emerald-200">
+                  <span className="text-[11px] bg-gold-100 px-2.5 py-0.5 rounded-full text-forest-900 font-semibold border border-gold-200">
                     Highest Margin
                   </span>
                 </div>
@@ -249,7 +249,7 @@ export const FinanceProfitabilityPage: React.FC = () => {
                   <span>Equivalent Market Revenue:</span>
                   <span>₹{herdEconomics.totalMilkRevenueAtMarket.toLocaleString()} (@ ₹37.00/L)</span>
                 </div>
-                <div className="flex justify-between font-bold text-emerald-900 border-t border-emerald-200/80 pt-1.5">
+                <div className="flex justify-between font-bold text-forest-900 border-t border-gold-200/80 pt-1.5">
                   <span>Net Contribution to Dairy:</span>
                   <span>
                     +₹{herdEconomics.netHerdContribution.toLocaleString()} (+₹
@@ -455,18 +455,18 @@ export const FinanceProfitabilityPage: React.FC = () => {
                     {reconciliation.spillageWastageLitres} L rinse drain loss
                   </td>
                 </tr>
-                <tr className="bg-emerald-50/80 font-bold border-t-2 border-emerald-600 text-emerald-950">
-                  <td className="px-4 py-3.5 font-sans text-emerald-900 font-bold">
+                <tr className="bg-cream-100/80 font-bold border-t-2 border-forest-600 text-forest-950">
+                  <td className="px-4 py-3.5 font-sans text-forest-900 font-bold">
                     Total Operational Cost
                   </td>
                   <td className="px-4 py-3.5">
                     ₹{profitability.todayOperatingCost.toLocaleString()}
                   </td>
-                  <td className="px-4 py-3.5 text-emerald-900 text-sm font-extrabold">
+                  <td className="px-4 py-3.5 text-forest-900 text-sm font-extrabold">
                     ₹{profitability.costPerLitre.toFixed(2)} / L
                   </td>
                   <td className="px-4 py-3.5">100.0%</td>
-                  <td className="px-4 py-3.5 font-sans text-emerald-900">Reconciled Unit Cost</td>
+                  <td className="px-4 py-3.5 font-sans text-forest-900">Reconciled Unit Cost</td>
                 </tr>
               </tbody>
             </table>
@@ -513,7 +513,7 @@ export const FinanceProfitabilityPage: React.FC = () => {
                         ₹{p.sellingPrice.toFixed(2)}
                       </td>
                       <td className="px-4 py-3.5 text-amber-700 font-medium">₹{p.productionCost.toFixed(2)}</td>
-                      <td className="px-4 py-3.5 font-bold text-emerald-800">
+                      <td className="px-4 py-3.5 font-bold text-forest-800">
                         ₹{marginAmt.toFixed(2)}
                       </td>
                       <td className="px-4 py-3.5">
@@ -521,7 +521,7 @@ export const FinanceProfitabilityPage: React.FC = () => {
                           className={`font-semibold px-2.5 py-0.5 rounded-md text-[11px] ${
                             marginPct < 20
                               ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                              : 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold'
+                              : 'bg-cream-100 text-forest-800 border border-gold-200 font-bold'
                           }`}
                         >
                           {marginPct}%
@@ -574,7 +574,7 @@ export const FinanceProfitabilityPage: React.FC = () => {
                       ₹{r.revenue.toLocaleString()}
                     </td>
                     <td className="px-4 py-3.5 text-amber-700 font-medium">₹{r.logisticsCost.toLocaleString()}</td>
-                    <td className="px-4 py-3.5 font-bold text-emerald-800">
+                    <td className="px-4 py-3.5 font-bold text-forest-800">
                       ₹{r.contribution.toLocaleString()}
                     </td>
                     <td className="px-4 py-3.5 text-right font-bold">
@@ -582,7 +582,7 @@ export const FinanceProfitabilityPage: React.FC = () => {
                         className={`font-semibold px-2.5 py-0.5 rounded-md text-[11px] ${
                           r.marginPct < 20
                             ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                            : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                            : 'bg-cream-100 text-forest-800 border border-gold-200'
                         }`}
                       >
                         {r.marginPct}%
@@ -626,7 +626,7 @@ export const FinanceProfitabilityPage: React.FC = () => {
                   ₹{herdEconomics.totalDailyLabourCost.toLocaleString()}
                 </span>
               </div>
-              <div className="flex justify-between p-3 bg-emerald-50/70 text-emerald-950 font-bold rounded-xl border border-emerald-200/80">
+              <div className="flex justify-between p-3 bg-cream-100/70 text-forest-950 font-bold rounded-xl border border-gold-200/80">
                 <span className="font-sans">Own Herd Cost Per Litre:</span>
                 <span>
                   ₹
