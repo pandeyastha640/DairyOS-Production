@@ -102,7 +102,7 @@ reconciliation on top of it.
 
 - `npx tsc --noEmit` clean; `npm run build` passes.
 - `npm run test:phases` **39/39** (isolated seeded `ci-phases.db`, live API).
-- `npm run test:offline-full-mode` **42/42** (new;
+- `npm run test:offline-full-mode` **48/48** (new;
   `scripts/test_offline_full_mode.ts` — cache round-trip, estimates,
   reconcile rules, pending rebuilds, network-error detection).
 - Live smoke `scripts/live_smoke_check.sh` **89/89** (was 82/82; +7 D4
