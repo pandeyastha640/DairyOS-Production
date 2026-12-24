@@ -30,8 +30,8 @@ export const ServerStatusBanner: React.FC<{
         </div>
       )}
       {notice && !error && (
-        <div role="status" className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+        <div role="status" className="p-3 bg-cream-100 border border-gold-200 rounded-xl text-xs text-forest-800 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-forest-700 shrink-0" />
           <span>{notice}</span>
         </div>
       )}
