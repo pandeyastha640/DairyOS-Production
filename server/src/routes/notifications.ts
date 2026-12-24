@@ -1,11 +1,13 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 
 export const notificationsRouter = Router();
 
 // POST /api/v1/notifications/receipt-sms
 // Dispatches bilingual Farmer Milk Delivery Confirmation via SMS & WhatsApp
 notificationsRouter.post('/receipt-sms', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const { collectionCode, channel = 'ALL' } = req.body;
     if (typeof collectionCode !== 'string' || !collectionCode.trim()) {
@@ -15,11 +17,11 @@ notificationsRouter.post('/receipt-sms', async (req: Request, res: Response) => 
       return res.status(400).json({ success: false, message: 'Choose SMS, WhatsApp, or both.' });
     }
 
-    const collection = await prisma.milkCollectionRecord.findUnique({ where: { collectionCode } });
+    const collection = await db.milkCollectionRecord.findFirst({ where: { collectionCode } });
     if (!collection) {
       return res.status(404).json({ success: false, message: 'Saved milk collection was not found.' });
     }
-    const farmer = await prisma.farmer.findUnique({ where: { farmerCode: collection.farmerId } });
+    const farmer = await db.farmer.findFirst({ where: { farmerCode: collection.farmerId } });
     if (!farmer?.contactNumber) {
       return res.status(422).json({ success: false, message: 'The saved farmer record has no contact number.' });
     }
@@ -93,8 +95,9 @@ notificationsRouter.post('/receipt-sms', async (req: Request, res: Response) => 
     }
 
     // Log to Audit Trail
-    await prisma.auditLogEntry.create({
+    await db.auditLogEntry.create({
       data: {
+        tenantId,
         timestamp,
         userName: 'Telecom Dispatcher',
         userRole: 'Notification Gateway',
@@ -127,6 +130,9 @@ notificationsRouter.post('/receipt-sms', async (req: Request, res: Response) => 
       deliveryStatus: simulationOnly ? 'SIMULATED' : 'PROVIDER_ACCEPTED_DELIVERY_UNVERIFIED',
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('notifications error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -135,9 +141,10 @@ notificationsRouter.post('/receipt-sms', async (req: Request, res: Response) => 
 // GET /api/v1/notifications/collections/:id/slip
 // Generates standardized 58mm / 80mm POS Thermal Receipt Slip payload
 notificationsRouter.get('/collections/:id/slip', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { id } = req.params;
-    const collection = await prisma.milkCollectionRecord.findFirst({
+    const collection = await db.milkCollectionRecord.findFirst({
       where: { OR: [{ id }, { collectionCode: id }] },
     });
 
@@ -185,6 +192,9 @@ notificationsRouter.get('/collections/:id/slip', async (req: Request, res: Respo
 
     return res.json({ success: true, data: slipPayload });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('notifications error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
