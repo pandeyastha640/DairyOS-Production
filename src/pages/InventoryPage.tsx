@@ -91,9 +91,9 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ inventory, onAdjus
               setAdjustType('In');
               setIsAdjustModalOpen(true);
             }}
-            className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold text-emerald-800 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-cream-100 hover:bg-gold-100 border border-gold-200 text-xs font-semibold text-forest-800 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-emerald-700" />
+            <Plus className="w-4 h-4 text-forest-700" />
             <span>Stock In</span>
           </button>
           <button
@@ -189,7 +189,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ inventory, onAdjus
                     </span>
                   </td>
                   <td className="px-4 py-3.5">{item.openingBalance.toLocaleString()} {item.unit}</td>
-                  <td className="px-4 py-3.5 font-bold text-emerald-700">+{item.inward.toLocaleString()}</td>
+                  <td className="px-4 py-3.5 font-bold text-forest-700">+{item.inward.toLocaleString()}</td>
                   <td className="px-4 py-3.5 text-stone-600">-{item.outward.toLocaleString()}</td>
                   <td className="px-4 py-3.5 font-bold text-forest-950 text-sm">
                     {item.closingBalance.toLocaleString()} {item.unit}
