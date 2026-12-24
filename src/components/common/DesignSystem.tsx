@@ -80,7 +80,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   const datePresets: DateFilter[] = ['Today', 'Yesterday', 'Last 7 Days', 'Last 30 Days'];
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#d9e3dd] bg-transparent">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#e5d9c3] bg-transparent">
       <div>
         {breadcrumbs && breadcrumbs.length > 0 && (
           <nav className="flex items-center gap-1.5 text-xs text-stone-500 mb-2 font-medium">
@@ -90,7 +90,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                 {b.onClick ? (
                   <button
                     onClick={b.onClick}
-                    className="hover:text-[#1b4332] transition-colors cursor-pointer"
+                    className="hover:text-[#8a3413] transition-colors cursor-pointer"
                   >
                     {b.label}
                   </button>
@@ -114,7 +114,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
               className="inline-flex items-center gap-1.5 font-medium text-stone-700 bg-white hover:bg-[#faf8f4] hover:border-[#cbd5e1] px-2.5 py-1 rounded-xl border border-[#ede8df] shadow-xs cursor-pointer transition-colors"
               title="Click to switch facility"
             >
-              <Building2 className="w-3.5 h-3.5 text-[#2d6a4f]" />
+              <Building2 className="w-3.5 h-3.5 text-[#b4471f]" />
               <span className="font-semibold text-stone-800">{activeFacility}</span>
               <ChevronDown className="w-3 h-3 text-stone-400" />
             </button>
@@ -134,13 +134,13 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                     }}
                     className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between hover:bg-[#faf8f4] transition-colors cursor-pointer ${
                       activeFacility === fac
-                        ? 'text-[#1b4332] font-bold bg-[#f0f7f2]'
+                        ? 'text-[#8a3413] font-bold bg-[#fdf3e3]'
                         : 'text-stone-700'
                     }`}
                   >
                     <span>{fac}</span>
                     {activeFacility === fac && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#2d6a4f]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#b4471f]" />
                     )}
                   </button>
                 ))}
@@ -161,7 +161,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
               className="inline-flex items-center gap-1.5 font-medium text-stone-700 bg-white hover:bg-[#faf8f4] hover:border-[#cbd5e1] px-2.5 py-1 rounded-xl border border-[#ede8df] shadow-xs cursor-pointer transition-colors"
               title="Click to open calendar and select date"
             >
-              <Calendar className="w-3.5 h-3.5 text-[#2d6a4f]" />
+              <Calendar className="w-3.5 h-3.5 text-[#b4471f]" />
               <span className="font-mono text-xs font-semibold text-stone-800">{activeDateFilter}</span>
               <ChevronDown className="w-3 h-3 text-stone-400" />
             </button>
@@ -183,8 +183,8 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                         }}
                         className={`text-left px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                           activeDateFilter === df
-                            ? 'bg-[#1b4332] text-white font-bold shadow-xs'
-                            : 'bg-[#faf8f5] hover:bg-[#f0f7f2] text-stone-700 border border-[#ede8df]'
+                            ? 'bg-[#8a3413] text-white font-bold shadow-xs'
+                            : 'bg-[#faf8f5] hover:bg-[#fdf3e3] text-stone-700 border border-[#ede8df]'
                         }`}
                       >
                         {df}
@@ -203,7 +203,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                       type="date"
                       value={customDate}
                       onChange={(e) => setCustomDate(e.target.value)}
-                      className="w-full bg-[#faf8f5] border border-[#ede8df] rounded-xl px-3 py-1.5 text-xs text-stone-800 font-mono outline-none focus:border-[#1b4332]"
+                      className="w-full bg-[#faf8f5] border border-[#ede8df] rounded-xl px-3 py-1.5 text-xs text-stone-800 font-mono outline-none focus:border-[#8a3413]"
                     />
                     <button
                       type="button"
@@ -211,7 +211,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                         setCurrentDateFilter('Custom');
                         setShowDateMenu(false);
                       }}
-                      className="w-full py-1.5 bg-[#1b4332] hover:bg-[#2d6a4f] text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors text-center shadow-xs"
+                      className="w-full py-1.5 bg-[#8a3413] hover:bg-[#b4471f] text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors text-center shadow-xs"
                     >
                       Apply Date ({customDate})
                     </button>
@@ -224,15 +224,15 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
           {statusBadge && (
             <>
               <span className="text-stone-300">·</span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#eef6f0] text-[#1b4332] border border-[#cbe5d4] shadow-xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#2d6a4f] animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#fbf3e2] text-[#8a3413] border border-[#cbe5d4] shadow-xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#b4471f] animate-pulse" />
                 {statusBadge}
               </span>
             </>
           )}
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0f2319]">{title}</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#241710]">{title}</h1>
         {subtitle && <p className="text-xs sm:text-sm text-stone-500 mt-1 max-w-3xl leading-relaxed">{subtitle}</p>}
       </div>
 
@@ -258,12 +258,12 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
     <div className="flex items-center justify-between gap-3 mb-3.5">
       <div className="flex items-center gap-2.5">
         {icon && (
-          <span className="w-7 h-7 rounded-lg bg-[#f0f7f2] text-[#1b4332] flex items-center justify-center shrink-0">
+          <span className="w-7 h-7 rounded-lg bg-[#fdf3e3] text-[#8a3413] flex items-center justify-center shrink-0">
             {icon}
           </span>
         )}
         <div>
-          <h3 className="text-sm sm:text-base font-semibold text-[#0f2319] tracking-tight">{title}</h3>
+          <h3 className="text-sm sm:text-base font-semibold text-[#241710] tracking-tight">{title}</h3>
           {subtitle && <p className="text-xs text-stone-500 mt-0.5">{subtitle}</p>}
         </div>
       </div>
@@ -297,7 +297,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full pl-10 pr-8 py-2 bg-white border border-[#ede8df] hover:border-[#cbd5e1] rounded-xl text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#52b788] focus:ring-2 focus:ring-[#52b788]/20 transition-all shadow-[0_1px_3px_rgba(27,67,50,0.02)]"
+        className="w-full pl-10 pr-8 py-2 bg-white border border-[#ede8df] hover:border-[#cbd5e1] rounded-xl text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#c59b27] focus:ring-2 focus:ring-[#c59b27]/20 transition-all shadow-[0_1px_3px_rgba(27,67,50,0.02)]"
       />
       {value && (
         <button
@@ -328,7 +328,7 @@ export const DateRangeSelector: React.FC<DateRangeSelectorProps> = ({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as DateFilter)}
-        className="pl-9 pr-8 py-2 bg-white border border-[#ede8df] hover:border-[#cbd5e1] rounded-xl text-xs font-medium text-stone-700 focus:outline-none focus:border-[#52b788] focus:ring-2 focus:ring-[#52b788]/20 transition-all appearance-none cursor-pointer shadow-[0_1px_3px_rgba(27,67,50,0.02)]"
+        className="pl-9 pr-8 py-2 bg-white border border-[#ede8df] hover:border-[#cbd5e1] rounded-xl text-xs font-medium text-stone-700 focus:outline-none focus:border-[#c59b27] focus:ring-2 focus:ring-[#c59b27]/20 transition-all appearance-none cursor-pointer shadow-[0_1px_3px_rgba(27,67,50,0.02)]"
       >
         {options.map((opt) => (
           <option key={opt} value={opt}>
@@ -359,11 +359,11 @@ export const FacilitySelector: React.FC<FacilitySelectorProps> = ({
 }) => {
   return (
     <div className="relative inline-flex items-center">
-      <Building2 className="w-3.5 h-3.5 text-[#2d6a4f] absolute left-3 pointer-events-none" />
+      <Building2 className="w-3.5 h-3.5 text-[#b4471f] absolute left-3 pointer-events-none" />
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as Facility)}
-        className="pl-9 pr-8 py-2 bg-white border border-[#ede8df] hover:border-[#cbd5e1] rounded-xl text-xs font-medium text-stone-700 focus:outline-none focus:border-[#52b788] focus:ring-2 focus:ring-[#52b788]/20 transition-all appearance-none cursor-pointer shadow-[0_1px_3px_rgba(27,67,50,0.02)]"
+        className="pl-9 pr-8 py-2 bg-white border border-[#ede8df] hover:border-[#cbd5e1] rounded-xl text-xs font-medium text-stone-700 focus:outline-none focus:border-[#c59b27] focus:ring-2 focus:ring-[#c59b27]/20 transition-all appearance-none cursor-pointer shadow-[0_1px_3px_rgba(27,67,50,0.02)]"
       >
         {facilities.map((fac) => (
           <option key={fac} value={fac}>
@@ -388,7 +388,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ children, onReset }) => {
       {onReset && (
         <button
           onClick={onReset}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-500 hover:text-[#1b4332] hover:bg-white/90 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-[0.98]"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-500 hover:text-[#8a3413] hover:bg-white/90 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-[0.98]"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset Filters</span>
@@ -471,7 +471,7 @@ export function DataTable<T>({
                   key={key}
                   onClick={() => onRowClick && onRowClick(item)}
                   className={`transition-colors text-stone-800 ${
-                    onRowClick ? 'cursor-pointer hover:bg-emerald-50/40' : 'hover:bg-emerald-50/20'
+                    onRowClick ? 'cursor-pointer hover:bg-cream-100/40' : 'hover:bg-cream-100/20'
                   }`}
                 >
 
@@ -535,7 +535,7 @@ export const AlertCard: React.FC<AlertCardProps> = ({
   const priorityStyles = {
     Critical: 'border-rose-200 bg-rose-50/50 text-rose-950',
     High: 'border-[#f2e5c4] bg-[#fbf7ec] text-[#855e16]',
-    Medium: 'border-[#cde6d5] bg-[#f0f7f2] text-[#1b4332]',
+    Medium: 'border-[#f0dfc0] bg-[#fdf3e3] text-[#8a3413]',
     Low: 'border-[#ede8df] bg-[#faf8f4] text-stone-800',
   }[priority];
 
@@ -547,9 +547,9 @@ export const AlertCard: React.FC<AlertCardProps> = ({
         <div className="flex items-center gap-2">
           {priority === 'Critical' && <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />}
           {priority === 'High' && <AlertTriangle className="w-4 h-4 text-[#c59b27] shrink-0" />}
-          {priority === 'Medium' && <CheckCircle2 className="w-4 h-4 text-[#2d6a4f] shrink-0" />}
+          {priority === 'Medium' && <CheckCircle2 className="w-4 h-4 text-[#b4471f] shrink-0" />}
           {priority === 'Low' && <Info className="w-4 h-4 text-stone-500 shrink-0" />}
-          <h4 className="text-xs font-bold text-[#0f2319]">{title}</h4>
+          <h4 className="text-xs font-bold text-[#241710]">{title}</h4>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-[10px] font-mono text-stone-400">{timestamp}</span>
@@ -571,7 +571,7 @@ export const AlertCard: React.FC<AlertCardProps> = ({
       {targetModule && onNavigate && (
         <button
           onClick={() => onNavigate(targetModule)}
-          className="text-xs font-semibold text-[#1b4332] hover:text-[#2d6a4f] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="text-xs font-semibold text-[#8a3413] hover:text-[#b4471f] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
         >
           <span>Investigate in {targetModule}</span>
           <span aria-hidden="true">&rarr;</span>
@@ -593,15 +593,15 @@ export const EmptyState: React.FC<{
   icon?: React.ReactNode;
 }> = ({ title, description, actionText, onAction, icon }) => (
   <div className="bg-white border border-[#ede8df] rounded-2xl p-12 text-center shadow-[0_2px_12px_-2px_rgba(27,67,50,0.03)]">
-    <div className="w-14 h-14 rounded-2xl bg-[#f0f7f2] border border-[#cbe5d4] flex items-center justify-center text-[#1b4332] mx-auto mb-3.5">
+    <div className="w-14 h-14 rounded-2xl bg-[#fdf3e3] border border-[#cbe5d4] flex items-center justify-center text-[#8a3413] mx-auto mb-3.5">
       {icon || <Inbox className="w-7 h-7" />}
     </div>
-    <h3 className="text-sm sm:text-base font-bold text-[#0f2319]">{title}</h3>
+    <h3 className="text-sm sm:text-base font-bold text-[#241710]">{title}</h3>
     <p className="text-xs text-stone-500 mt-1 max-w-sm mx-auto leading-relaxed">{description}</p>
     {actionText && onAction && (
       <button
         onClick={onAction}
-        className="mt-5 px-4 py-2 bg-[#1b4332] hover:bg-[#2d6a4f] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+        className="mt-5 px-4 py-2 bg-[#8a3413] hover:bg-[#b4471f] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
       >
         {actionText}
       </button>
@@ -613,7 +613,7 @@ export const LoadingState: React.FC<{ message?: string }> = ({
   message = 'Loading operational telemetry...',
 }) => (
   <div className="bg-white border border-[#ede8df] rounded-2xl p-14 text-center shadow-[0_2px_12px_-2px_rgba(27,67,50,0.03)]">
-    <Loader2 className="w-8 h-8 text-[#1b4332] animate-spin mx-auto mb-3.5" />
+    <Loader2 className="w-8 h-8 text-[#8a3413] animate-spin mx-auto mb-3.5" />
     <p className="text-xs text-stone-500 font-medium">{message}</p>
   </div>
 );
@@ -675,7 +675,7 @@ export const Drawer: React.FC<DrawerProps> = ({
       >
         <div className="px-6 py-4.5 border-b border-[#ede8df] bg-[#faf8f4] flex items-center justify-between">
           <div>
-            <h3 className="text-base font-bold text-[#0f2319]">{title}</h3>
+            <h3 className="text-base font-bold text-[#241710]">{title}</h3>
             {subtitle && <p className="text-xs text-stone-500 mt-0.5">{subtitle}</p>}
           </div>
           <button
@@ -734,7 +734,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
             className={`px-4 py-2 text-white rounded-xl text-xs font-semibold shadow-xs cursor-pointer transition-colors ${
               isDestructive
                 ? 'bg-rose-600 hover:bg-rose-700'
-                : 'bg-[#1b4332] hover:bg-[#2d6a4f]'
+                : 'bg-[#8a3413] hover:bg-[#b4471f]'
             }`}
           >
             {confirmLabel}
@@ -763,7 +763,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
   return (
     <div className="bg-white border border-[#ede8df] rounded-2xl p-5 sm:p-6 shadow-[0_2px_10px_-2px_rgba(27,67,50,0.03)] space-y-4">
       <div className="border-b border-[#ede8df] pb-3">
-        <h4 className="text-sm font-bold text-[#0f2319]">{title}</h4>
+        <h4 className="text-sm font-bold text-[#241710]">{title}</h4>
         {description && <p className="text-xs text-stone-500 mt-0.5">{description}</p>}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{children}</div>
@@ -789,8 +789,8 @@ export const Timeline: React.FC<{ events: TimelineEvent[] }> = ({ events }) => {
     <div className="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#ede8df]">
       {events.map((evt) => {
         let dotColor = 'bg-stone-300';
-        if (evt.status === 'completed') dotColor = 'bg-[#1b4332]';
-        if (evt.status === 'current') dotColor = 'bg-[#2d6a4f] ring-4 ring-[#e2f0e6]';
+        if (evt.status === 'completed') dotColor = 'bg-[#8a3413]';
+        if (evt.status === 'current') dotColor = 'bg-[#b4471f] ring-4 ring-[#e2f0e6]';
         if (evt.status === 'warning') dotColor = 'bg-[#c59b27]';
 
         return (
@@ -799,14 +799,14 @@ export const Timeline: React.FC<{ events: TimelineEvent[] }> = ({ events }) => {
               className={`absolute -left-6 top-1 w-3 h-3 rounded-full ${dotColor} transition-transform`}
             />
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs font-bold text-[#0f2319]">{evt.title}</span>
+              <span className="text-xs font-bold text-[#241710]">{evt.title}</span>
               <span className="text-[10px] font-mono text-stone-400">{evt.timestamp}</span>
             </div>
             {evt.description && (
               <p className="text-xs text-stone-600 mt-0.5 leading-relaxed">{evt.description}</p>
             )}
             {evt.badge && (
-              <span className="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#f0f7f2] text-[#1b4332] border border-[#cbe5d4]">
+              <span className="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#fdf3e3] text-[#8a3413] border border-[#cbe5d4]">
                 {evt.badge}
               </span>
             )}
@@ -832,14 +832,14 @@ export const ActivityLog: React.FC<{ items: ActivityLogItem[] }> = ({ items }) =
       {items.map((item) => (
         <div key={item.id} className="py-3 flex items-start justify-between gap-3 text-xs">
           <div className="flex items-start gap-3">
-            <div className="w-7 h-7 rounded-xl bg-[#f0f7f2] text-[#1b4332] flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-7 h-7 rounded-xl bg-[#fdf3e3] text-[#8a3413] flex items-center justify-center shrink-0 mt-0.5">
               <User className="w-3.5 h-3.5" />
             </div>
             <div>
               <div className="text-stone-800 leading-snug">
-                <span className="font-bold text-[#0f2319]">{item.user}</span>{' '}
+                <span className="font-bold text-[#241710]">{item.user}</span>{' '}
                 <span className="text-stone-500">{item.action}</span>{' '}
-                <span className="font-semibold text-[#1b4332] font-mono">{item.target}</span>
+                <span className="font-semibold text-[#8a3413] font-mono">{item.target}</span>
               </div>
               {item.role && <div className="text-[10px] text-stone-400 mt-0.5 font-medium">{item.role}</div>}
             </div>
@@ -874,7 +874,7 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
     <div className="bg-white border border-[#ede8df] rounded-2xl p-5 sm:p-6 shadow-[0_2px_12px_-2px_rgba(27,67,50,0.03)] flex flex-col justify-between">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-5 pb-3 border-b border-[#ede8df]">
         <div>
-          <h3 className="text-sm sm:text-base font-bold text-[#0f2319] tracking-tight">{title}</h3>
+          <h3 className="text-sm sm:text-base font-bold text-[#241710] tracking-tight">{title}</h3>
           {subtitle && <p className="text-xs text-stone-500 mt-0.5">{subtitle}</p>}
         </div>
         <div className="flex items-center gap-3">
