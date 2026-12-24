@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 
 export const federationRouter = Router();
 
@@ -92,6 +92,9 @@ federationRouter.get('/societies', async (_req: Request, res: Response) => {
       data: societies,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('federation error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -105,9 +108,10 @@ federationRouter.get('/societies', async (_req: Request, res: Response) => {
 // before live use. Only totalRegisteredProducers / totalRegisteredCattle
 // are derived from the live database. The response carries demoOnly: true.
 federationRouter.get('/union-summary', async (_req: Request, res: Response) => {
+    const db = getTenantDb(_req);
   try {
-    const totalFarmersInDb = await prisma.farmer.count();
-    const totalCattleInDb = await prisma.cattle.count();
+    const totalFarmersInDb = await db.farmer.count();
+    const totalCattleInDb = await db.cattle.count();
 
     const summary = {
       unionName: 'ANAND DISTRICT COOPERATIVE MILK PRODUCERS UNION LTD.',
@@ -134,6 +138,9 @@ federationRouter.get('/union-summary', async (_req: Request, res: Response) => {
       data: summary,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('federation error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
