@@ -665,7 +665,7 @@ export const FarmerManagementPage: React.FC<FarmerManagementPageProps> = ({
                             <button
                               type="button"
                               onClick={() => { setReviewing(r); setReviewAction('approve'); setLinkUserEmail(''); setRejectReason(''); }}
-                              className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-sans font-semibold flex items-center gap-1 cursor-pointer"
+                              className="px-2.5 py-1 bg-forest-700 hover:bg-forest-800 text-white rounded-lg text-[11px] font-sans font-semibold flex items-center gap-1 cursor-pointer"
                             >
                               <Check className="w-3 h-3" /> Approve
                             </button>
@@ -739,7 +739,7 @@ export const FarmerManagementPage: React.FC<FarmerManagementPageProps> = ({
                   type="button"
                   onClick={() => void handleReview()}
                   disabled={reviewBusy || (reviewAction === 'reject' && !rejectReason.trim())}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-60 ${reviewAction === 'approve' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-rose-700 hover:bg-rose-800'}`}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-60 ${reviewAction === 'approve' ? 'bg-forest-700 hover:bg-forest-800' : 'bg-rose-700 hover:bg-rose-800'}`}
                 >
                   {reviewBusy ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Working…</span> : reviewAction === 'approve' ? 'Confirm Approval' : 'Confirm Rejection'}
                 </button>
@@ -851,7 +851,7 @@ export const FarmerManagementPage: React.FC<FarmerManagementPageProps> = ({
                             <button
                               type="button"
                               onClick={() => { setPortalReviewing(r); setPortalReviewAction('approve'); setPortalRejectReason(''); }}
-                              className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-sans font-semibold flex items-center gap-1 cursor-pointer"
+                              className="px-2.5 py-1 bg-forest-700 hover:bg-forest-800 text-white rounded-lg text-[11px] font-sans font-semibold flex items-center gap-1 cursor-pointer"
                             >
                               <Check className="w-3 h-3" /> Approve
                             </button>
@@ -913,7 +913,7 @@ export const FarmerManagementPage: React.FC<FarmerManagementPageProps> = ({
                   type="button"
                   onClick={() => void handlePortalReview()}
                   disabled={portalReviewBusy || (portalReviewAction === 'reject' && !portalRejectReason.trim())}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-60 ${portalReviewAction === 'approve' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-rose-700 hover:bg-rose-800'}`}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-60 ${portalReviewAction === 'approve' ? 'bg-forest-700 hover:bg-forest-800' : 'bg-rose-700 hover:bg-rose-800'}`}
                 >
                   {portalReviewBusy ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Working…</span> : portalReviewAction === 'approve' ? 'Confirm Approval' : 'Confirm Rejection'}
                 </button>
@@ -1056,7 +1056,7 @@ export const FarmerManagementPage: React.FC<FarmerManagementPageProps> = ({
                   label: s.date.slice(5),
                   value: s.litres,
                 }))}
-                primaryColor="#1b4332"
+                primaryColor="#8a3413"
                 primaryLabel="Supplied (L)"
                 unit="L"
                 height={120}
@@ -1163,7 +1163,7 @@ export const FarmerManagementPage: React.FC<FarmerManagementPageProps> = ({
                                   type="button"
                                   onClick={() => void handleBankAccountAction(a.id, 'verify')}
                                   disabled={bankBusy}
-                                  className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white rounded-lg text-[11px] font-sans font-semibold flex items-center gap-1 cursor-pointer"
+                                  className="px-2.5 py-1 bg-forest-700 hover:bg-forest-800 disabled:opacity-60 text-white rounded-lg text-[11px] font-sans font-semibold flex items-center gap-1 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Verify
                                 </button>
