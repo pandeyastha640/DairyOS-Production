@@ -1,5 +1,5 @@
 import { Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { AuthenticatedRequest } from '../middleware/auth';
 
 /**
@@ -31,6 +31,7 @@ export async function writeAudit(
   const { userName, userRole } = reqUser(req);
   await tx.auditLogEntry.create({
     data: {
+      tenantId: req.tenant!.id,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       userName,
       userRole,
@@ -82,4 +83,3 @@ export function handleRouteError(res: Response, error: any, fallbackMessage: str
   return res.status(500).json({ success: false, message: fallbackMessage });
 }
 
-export { prisma };
