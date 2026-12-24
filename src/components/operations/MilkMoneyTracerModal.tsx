@@ -59,7 +59,7 @@ export const MilkMoneyTracerModal: React.FC<MilkMoneyTracerModalProps> = ({
                 onClick={() => setDirection('forward')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                   direction === 'forward'
-                    ? 'bg-[#1b4332] text-white shadow-xs'
+                    ? 'bg-[#8a3413] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -69,7 +69,7 @@ export const MilkMoneyTracerModal: React.FC<MilkMoneyTracerModalProps> = ({
                 onClick={() => setDirection('reverse')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                   direction === 'reverse'
-                    ? 'bg-[#1b4332] text-white shadow-xs'
+                    ? 'bg-[#8a3413] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -83,7 +83,7 @@ export const MilkMoneyTracerModal: React.FC<MilkMoneyTracerModalProps> = ({
             <select
               value={selectedStream}
               onChange={(e) => setSelectedStream(e.target.value as 'both' | 'own' | 'farmer')}
-              className="bg-white border border-[#e2dcd2] rounded-xl px-3 py-1.5 text-xs text-slate-800 outline-none shadow-2xs cursor-pointer focus:border-[#1b4332]"
+              className="bg-white border border-[#e2dcd2] rounded-xl px-3 py-1.5 text-xs text-slate-800 outline-none shadow-2xs cursor-pointer focus:border-[#8a3413]"
             >
               <option value="both">Merged Milk Pool</option>
               <option value="own">Source 1: Own Herd</option>
@@ -98,10 +98,10 @@ export const MilkMoneyTracerModal: React.FC<MilkMoneyTracerModalProps> = ({
             <>
               {/* Step 1: Milk Source */}
               <div className="relative group">
-                <span className="absolute -left-[31px] top-1.5 w-4 h-4 rounded-full bg-[#1b4332] ring-4 ring-[#faf8f5]" />
-                <div className="p-4 bg-white rounded-2xl border border-[#ede8df] shadow-xs hover:border-[#1b4332]/40 transition-colors">
+                <span className="absolute -left-[31px] top-1.5 w-4 h-4 rounded-full bg-[#8a3413] ring-4 ring-[#faf8f5]" />
+                <div className="p-4 bg-white rounded-2xl border border-[#ede8df] shadow-xs hover:border-[#8a3413]/40 transition-colors">
                   <div className="flex justify-between items-center text-xs font-bold mb-1">
-                    <span className="text-[#1b4332] flex items-center gap-1.5">
+                    <span className="text-[#8a3413] flex items-center gap-1.5">
                       <Warehouse className="w-3.5 h-3.5" /> 1. Upstream Production & Procurement
                     </span>
                     <button
@@ -109,7 +109,7 @@ export const MilkMoneyTracerModal: React.FC<MilkMoneyTracerModalProps> = ({
                         onNavigateModule('milk-ops');
                         onClose();
                       }}
-                      className="text-[#1b4332] hover:text-[#2d6a4f] font-semibold underline text-[11px] cursor-pointer"
+                      className="text-[#8a3413] hover:text-[#b4471f] font-semibold underline text-[11px] cursor-pointer"
                     >
                       Inspect Inward
                     </button>
@@ -117,7 +117,7 @@ export const MilkMoneyTracerModal: React.FC<MilkMoneyTracerModalProps> = ({
                   <div className="grid grid-cols-2 gap-2 text-[11px] font-mono text-slate-700 mt-2">
                     <div>
                       Own Herd:{' '}
-                      <strong className="text-[#1b4332] font-bold">
+                      <strong className="text-[#8a3413] font-bold">
                         {reconciliation.ownProductionLitres} L
                       </strong>{' '}
                       (@ ₹{herdEconomics.feedCostPerLitre}/L feed cost)
@@ -202,10 +202,10 @@ export const MilkMoneyTracerModal: React.FC<MilkMoneyTracerModalProps> = ({
 
               {/* Step 4: Finished Goods & Commercial Sales */}
               <div className="relative group">
-                <span className="absolute -left-[31px] top-1.5 w-4 h-4 rounded-full bg-[#1b4332] ring-4 ring-[#faf8f5]" />
-                <div className="p-4 bg-white rounded-2xl border border-[#ede8df] shadow-xs hover:border-[#1b4332]/40 transition-colors">
+                <span className="absolute -left-[31px] top-1.5 w-4 h-4 rounded-full bg-[#8a3413] ring-4 ring-[#faf8f5]" />
+                <div className="p-4 bg-white rounded-2xl border border-[#ede8df] shadow-xs hover:border-[#8a3413]/40 transition-colors">
                   <div className="flex justify-between items-center text-xs font-bold mb-1">
-                    <span className="text-[#1b4332] flex items-center gap-1.5">
+                    <span className="text-[#8a3413] flex items-center gap-1.5">
                       <ShoppingCart className="w-3.5 h-3.5" /> 4. Commercial Dispatches & Invoicing
                     </span>
                     <button
@@ -213,14 +213,14 @@ export const MilkMoneyTracerModal: React.FC<MilkMoneyTracerModalProps> = ({
                         onNavigateModule('sales');
                         onClose();
                       }}
-                      className="text-[#1b4332] hover:text-[#2d6a4f] font-semibold underline text-[11px] cursor-pointer"
+                      className="text-[#8a3413] hover:text-[#b4471f] font-semibold underline text-[11px] cursor-pointer"
                     >
                       View Invoices
                     </button>
                   </div>
                   <div className="text-[11px] text-slate-700 font-mono mt-1">
                     Total Invoiced:{' '}
-                    <strong className="text-[#1b4332] font-bold">
+                    <strong className="text-[#8a3413] font-bold">
                       ₹{profitability.todayRevenue.toLocaleString()}
                     </strong>{' '}
                     across 4 commercial channels
@@ -230,17 +230,17 @@ export const MilkMoneyTracerModal: React.FC<MilkMoneyTracerModalProps> = ({
 
               {/* Step 5: Net Profitability */}
               <div className="relative group">
-                <span className="absolute -left-[31px] top-1.5 w-4 h-4 rounded-full bg-[#1b4332] ring-4 ring-[#faf8f5]" />
-                <div className="p-4 bg-[#f0f7f2] rounded-2xl border border-[#cbe5d4]">
+                <span className="absolute -left-[31px] top-1.5 w-4 h-4 rounded-full bg-[#8a3413] ring-4 ring-[#faf8f5]" />
+                <div className="p-4 bg-[#fdf3e3] rounded-2xl border border-[#cbe5d4]">
                   <div className="flex justify-between items-center text-xs font-bold mb-1">
-                    <span className="text-[#1b4332] flex items-center gap-1.5">
+                    <span className="text-[#8a3413] flex items-center gap-1.5">
                       <TrendingUp className="w-3.5 h-3.5" /> 5. Operating Profit & Unit Spread Realization
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-2 font-mono text-xs mt-2 text-slate-800">
                     <div>
                       Gross Profit:{' '}
-                      <strong className="text-[#1b4332] font-bold">
+                      <strong className="text-[#8a3413] font-bold">
                         ₹{profitability.grossProfit.toLocaleString()}
                       </strong>
                     </div>
@@ -252,7 +252,7 @@ export const MilkMoneyTracerModal: React.FC<MilkMoneyTracerModalProps> = ({
                     </div>
                     <div>
                       Net Spread:{' '}
-                      <strong className="text-[#1b4332] font-bold">
+                      <strong className="text-[#8a3413] font-bold">
                         +₹{profitability.profitPerLitre} / L
                       </strong>
                     </div>
@@ -264,9 +264,9 @@ export const MilkMoneyTracerModal: React.FC<MilkMoneyTracerModalProps> = ({
             <>
               {/* Reverse Step 1: Profit */}
               <div className="relative group">
-                <span className="absolute -left-[31px] top-1.5 w-4 h-4 rounded-full bg-[#1b4332] ring-4 ring-[#faf8f5]" />
+                <span className="absolute -left-[31px] top-1.5 w-4 h-4 rounded-full bg-[#8a3413] ring-4 ring-[#faf8f5]" />
                 <div className="p-4 bg-white rounded-2xl border border-[#ede8df] shadow-xs">
-                  <span className="text-xs font-bold text-[#1b4332]">
+                  <span className="text-xs font-bold text-[#8a3413]">
                     1. Target Operating Contribution (₹{profitability.grossProfit.toLocaleString()})
                   </span>
                   <div className="text-[11px] text-slate-600 mt-1 font-mono">
