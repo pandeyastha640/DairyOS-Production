@@ -103,7 +103,9 @@ try {
   console.log('Farmer persisted after reload');
 
   await page.getByRole('button', { name: /Milk Collection/ }).click();
-  await page.getByRole('button', { name: 'Manual Entry' }).click();
+  // The entry button is labelled "New Collection" in the current UI
+  // (the test previously used the retired "Manual Entry" label).
+  await page.getByRole('button', { name: 'New Collection' }).click();
   const collectionInputs = page.locator('input[type="number"]');
   await collectionInputs.nth(0).fill('42.5');
   await collectionInputs.nth(1).fill('4.4');
@@ -163,7 +165,7 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Expand Sidebar' }).click();
   await page.getByRole('button', { name: /Milk Collection/ }).click();
-  await page.getByRole('button', { name: 'Manual Entry' }).click();
+  await page.getByRole('button', { name: 'New Collection' }).click();
   assert.ok(await page.locator('main').isVisible(), 'Main content should remain visible at mobile width');
   const layout = await page.evaluate(() => ({ width: window.innerWidth, scrollWidth: document.documentElement.scrollWidth }));
   assert.ok(layout.scrollWidth <= layout.width + 5, `Mobile layout should not overflow horizontally (${layout.scrollWidth}px > ${layout.width}px)`);
