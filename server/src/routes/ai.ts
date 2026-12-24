@@ -91,7 +91,8 @@ aiRouter.post('/forecast-procurement', async (req: Request, res: Response) => {
     const result = await callGeminiOrFallback(prompt, fallback);
     return res.json({ success: true, data: result });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('ai error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -153,7 +154,8 @@ aiRouter.post('/optimize-feed', async (req: Request, res: Response) => {
     const result = await callGeminiOrFallback(prompt, fallback);
     return res.json({ success: true, data: result });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('ai error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -190,6 +192,7 @@ aiRouter.post('/analyze-anomalies', async (req: Request, res: Response) => {
     const result = await callGeminiOrFallback(prompt, fallback);
     return res.json({ success: true, data: result });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('ai error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
