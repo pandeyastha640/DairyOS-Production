@@ -433,7 +433,7 @@ export const ProcessingPage: React.FC<ProcessingPageProps> = ({ batches: propBat
             <div className="p-4 bg-cream-50/70 border border-[#ede8df] rounded-xl text-xs space-y-2">
               <div className="flex items-center gap-2 font-bold text-forest-950">
                 <span>Traceability — {traceBatchCode}</span>
-                <span className={`px-2 py-0.5 rounded-full border text-[11px] ${traceResult.verified ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'}`}>
+                <span className={`px-2 py-0.5 rounded-full border text-[11px] ${traceResult.verified ? 'bg-cream-100 text-forest-800 border-gold-200' : 'bg-rose-50 text-rose-800 border-rose-200'}`}>
                   {traceResult.verified ? 'Chain verified ✓' : 'Chain BROKEN — hashes do not match'}
                 </span>
               </div>
@@ -513,7 +513,7 @@ export const ProcessingPage: React.FC<ProcessingPageProps> = ({ batches: propBat
                       <div className="text-[11px] text-stone-500">+{batch.products.length - 1} secondary co-products</div>
                     </button>
                   </td>
-                  <td className="px-4 py-3.5 font-bold text-emerald-700">{batch.yieldPercentage}%</td>
+                  <td className="px-4 py-3.5 font-bold text-forest-700">{batch.yieldPercentage}%</td>
                   <td className="px-4 py-3.5 text-rose-700 font-medium">{batch.wastageLitres} L</td>
                   <td className="px-4 py-3.5 font-bold text-forest-950">
                     <button
@@ -567,7 +567,7 @@ export const ProcessingPage: React.FC<ProcessingPageProps> = ({ batches: propBat
               </div>
               <div className="p-3 bg-cream-50/70 rounded-xl border border-[#ede8df]">
                 <div className="text-stone-500 text-[11px] font-sans">Batch Yield Rate</div>
-                <div className="text-lg font-bold text-emerald-700 mt-0.5">{activeBatch.yieldPercentage}%</div>
+                <div className="text-lg font-bold text-forest-700 mt-0.5">{activeBatch.yieldPercentage}%</div>
                 <div className="text-[10px] text-stone-500 font-sans">{activeBatch.wastageLitres} L line loss</div>
               </div>
               <div className="p-3 bg-cream-50/70 rounded-xl border border-[#ede8df]">
@@ -614,7 +614,7 @@ export const ProcessingPage: React.FC<ProcessingPageProps> = ({ batches: propBat
                     </div>
                     <div className="text-right flex items-center gap-3">
                       <div>
-                        <div className="text-sm font-bold text-emerald-800">
+                        <div className="text-sm font-bold text-forest-800">
                           {p.outputQuantity} {p.unit}
                         </div>
                         <div className="text-[10px] text-stone-500 font-sans">Output packaged</div>
