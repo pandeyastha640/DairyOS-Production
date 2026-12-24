@@ -11,7 +11,8 @@ processingRouter.get('/batches', async (req: Request, res: Response) => {
     });
     return res.json({ success: true, count: batches.length, data: batches });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('processing error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
