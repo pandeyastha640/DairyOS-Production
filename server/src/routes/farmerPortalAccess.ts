@@ -196,6 +196,7 @@ farmerPortalAccessRouter.post('/portal-access/request', async (req: Request, res
       data: publicPortalAccessRequest(created),
     });
   } catch (error: any) {
+    console.error('farmerPortalAccess error:', error);
     if (error?.code === 'P2002') {
       // Partial unique index on (farmerCode, Pending): a duplicate
       // pending request raced past the check above.
@@ -227,7 +228,8 @@ farmerPortalAccessRouter.get('/portal-access-requests', ...requireReviewer, asyn
     });
     return res.json({ success: true, count: rows.length, data: rows });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('farmerPortalAccess error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -238,7 +240,8 @@ farmerPortalAccessRouter.get('/portal-access-requests/:id', ...requireReviewer, 
     if (!row) return bad(res, 'Portal-access request not found.', 404);
     return res.json({ success: true, data: row });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('farmerPortalAccess error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -279,6 +282,12 @@ farmerPortalAccessRouter.post('/portal-access-requests/:id/approve', ...requireR
         linkedUser = await tx.user.update({
           where: { id: existingUser.id },
           data: { farmerCode: request.farmerCode, role: 'Farmer' },
+        });
+        // Role change: revoke every refresh token so sessions issued under
+        // the old role cannot survive the change.
+        await tx.refreshToken.updateMany({
+          where: { userId: existingUser.id, revokedAt: null },
+          data: { revokedAt: new Date() },
         });
       } else {
         // No password hash is set (empty string): the account cannot log
@@ -392,6 +401,7 @@ farmerPortalAccessRouter.post('/portal-access-requests/:id/approve', ...requireR
       notification,
     });
   } catch (error: any) {
+    console.error('farmerPortalAccess error:', error);
     if (error?.status && error?.message) {
       return res.status(error.status).json({ success: false, message: error.message });
     }
@@ -437,6 +447,7 @@ farmerPortalAccessRouter.post('/portal-access-requests/:id/reject', ...requireRe
     });
     return res.json({ success: true, message: 'Portal-access request rejected.', data: updated });
   } catch (error: any) {
+    console.error('farmerPortalAccess error:', error);
     if (error?.status && error?.message) {
       return res.status(error.status).json({ success: false, message: error.message });
     }
