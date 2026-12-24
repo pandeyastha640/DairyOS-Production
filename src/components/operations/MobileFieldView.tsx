@@ -255,8 +255,8 @@ export const MobileFieldView: React.FC<MobileFieldViewProps> = ({
       <div className="mb-4 p-2.5 bg-cream-50/70 border border-[#ede8df] rounded-xl flex items-center justify-between text-xs">
         <div className="flex items-center gap-1.5">
           {online ? (
-            <span className="flex items-center gap-1.5 text-emerald-800 font-bold font-mono">
-              <Wifi className="w-3.5 h-3.5 text-emerald-600" />
+            <span className="flex items-center gap-1.5 text-forest-800 font-bold font-mono">
+              <Wifi className="w-3.5 h-3.5 text-forest-600" />
               <span>
                 Online &bull; {offlineQueue.length} queued
                 {lastSyncedAt ? ` &bull; Last synced at ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ' &bull; Never synced'}
@@ -315,12 +315,12 @@ export const MobileFieldView: React.FC<MobileFieldViewProps> = ({
       )}
 
       {showSuccessToast && (
-        <div role={toastType === 'error' ? 'alert' : 'status'} className={`mb-4 p-3.5 rounded-xl flex items-center gap-2 text-xs font-semibold shadow-2xs animate-in fade-in duration-200 ${toastType === 'error' ? 'bg-rose-50 border border-rose-200 text-rose-800' : toastType === 'warning' ? 'bg-amber-50 border border-amber-200 text-amber-900' : 'bg-emerald-50 border border-emerald-200 text-emerald-800'}`}>
+        <div role={toastType === 'error' ? 'alert' : 'status'} className={`mb-4 p-3.5 rounded-xl flex items-center gap-2 text-xs font-semibold shadow-2xs animate-in fade-in duration-200 ${toastType === 'error' ? 'bg-rose-50 border border-rose-200 text-rose-800' : toastType === 'warning' ? 'bg-amber-50 border border-amber-200 text-amber-900' : 'bg-cream-100 border border-gold-200 text-forest-800'}`}>
           {toastType === 'error'
             ? <XCircle className="w-4 h-4 text-rose-700" />
             : toastType === 'warning'
               ? <AlertTriangle className="w-4 h-4 text-amber-700" />
-              : <Check className="w-4 h-4 text-emerald-700" />}
+              : <Check className="w-4 h-4 text-forest-700" />}
           <span>{toastMessage}</span>
         </div>
       )}
@@ -416,7 +416,7 @@ export const MobileFieldView: React.FC<MobileFieldViewProps> = ({
             <span className="text-stone-600 font-semibold">QC Decision:</span>
             <div className="flex items-center gap-1 font-bold">
               {qualityStatus === 'PASS' && (
-                <span className="text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200 flex items-center gap-1 font-mono text-[11px]">
+                <span className="text-forest-800 bg-cream-100 px-2.5 py-0.5 rounded-md border border-gold-200 flex items-center gap-1 font-mono text-[11px]">
                   <CheckCircle2 className="w-3.5 h-3.5" /> PASS
                 </span>
               )}
