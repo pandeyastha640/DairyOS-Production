@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../prisma';
 import { API_ACCESS, normalizeRole } from '../permissions';
+import { getDefaultTenantId, getTenantById, isTenantActive } from '../tenant/context';
 
 export const SESSION_COOKIE_NAME = 'dairyos_session';
 export const REFRESH_COOKIE_NAME = 'dairyos_refresh';
@@ -15,6 +16,14 @@ export interface AuthenticatedUser {
   name: string;
   role: string;
   farmerCode?: string;
+  /**
+   * Tenant the session belongs to. Always present for sessions issued
+   * after Phase 1 (setSessionCookie signs it into the JWT and
+   * resolveSession refreshes it from the DB row). Absent only for
+   * pre-Phase-1 tokens, which the transition rule in resolveSession
+   * accepts until expiry and only on the default tenant.
+   */
+  tenantId?: string;
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -49,43 +58,60 @@ function getJwtSecret() {
   return process.env.JWT_SECRET!;
 }
 
-function cookieOptions(maxAge: number) {
+function cookieOptions(maxAge: number, pathPrefix = '') {
   return {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict' as const,
     maxAge,
-    path: '/api/v1',
+    // Phase 1: the cookie path follows the tenant path prefix the
+    // request arrived with (`/t/<slug>/api/v1`), so a browser that logs
+    // in on one tenant's prefix actually sends the cookie on that
+    // tenant's later requests — a Path=/api/v1 cookie is NOT sent on
+    // /t/<slug>/api/v1/... requests. Default-tenant requests (no prefix)
+    // keep the historical /api/v1 path, so existing sessions are
+    // unaffected. Subdomain tenants need no prefix: their cookie is
+    // already host-scoped. The tenant in the JWT is still the authority
+    // server-side; the path only controls which requests carry it.
+    path: `${pathPrefix}/api/v1`,
   };
+}
+
+/** The `/t/<slug>` prefix of the request, for cookie paths ('' if none). */
+function requestPathPrefix(req?: Request): string {
+  return req?.tenantPathPrefix ?? '';
 }
 
 /**
  * Issues the session JWT. Every token carries a `jti` (crypto.randomUUID)
- * so logout can revoke it via the RevokedToken table.
+ * so logout can revoke it via the RevokedToken table, and (since Phase 1)
+ * the `tenantId` of the session — spread from `user.tenantId`, so any
+ * caller that builds an AuthenticatedUser must set it (see
+ * sessionUserFor() in routes/auth.ts).
  */
-export function setSessionCookie(res: Response, user: AuthenticatedUser) {
+export function setSessionCookie(res: Response, user: AuthenticatedUser, req?: Request) {
   const token = jwt.sign({ ...user, jti: crypto.randomUUID() }, getJwtSecret(), { expiresIn: '8h' });
-  res.cookie(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_MS));
+  res.cookie(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_MS, requestPathPrefix(req)));
 }
 
-export function clearSessionCookie(res: Response) {
+export function clearSessionCookie(res: Response, req?: Request) {
   // NOTE: do NOT pass maxAge here — Express 4.22 clearCookie with maxAge
   // keeps the future expiry (deprecated behaviour) and the cookie survives
   // logout. Omitting maxAge makes clearCookie expire it immediately.
-  const { maxAge: _maxAge, ...opts } = cookieOptions(SESSION_MAX_AGE_MS);
+  const { maxAge: _maxAge, ...opts } = cookieOptions(SESSION_MAX_AGE_MS, requestPathPrefix(req));
   res.clearCookie(SESSION_COOKIE_NAME, opts);
 }
 
-export function setRefreshCookie(res: Response, refreshToken: string) {
+export function setRefreshCookie(res: Response, refreshToken: string, req?: Request) {
   res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
-    ...cookieOptions(REFRESH_MAX_AGE_MS),
-    path: '/api/v1/auth',
+    ...cookieOptions(REFRESH_MAX_AGE_MS, requestPathPrefix(req)),
+    path: `${requestPathPrefix(req)}/api/v1/auth`,
   });
 }
 
-export function clearRefreshCookie(res: Response) {
-  const { maxAge: _maxAge, ...opts } = cookieOptions(REFRESH_MAX_AGE_MS);
-  res.clearCookie(REFRESH_COOKIE_NAME, { ...opts, path: '/api/v1/auth' });
+export function clearRefreshCookie(res: Response, req?: Request) {
+  const { maxAge: _maxAge, ...opts } = cookieOptions(REFRESH_MAX_AGE_MS, requestPathPrefix(req));
+  res.clearCookie(REFRESH_COOKIE_NAME, { ...opts, path: `${requestPathPrefix(req)}/api/v1/auth` });
 }
 
 function readCookie(req: Request, name: string): string | null {
@@ -115,6 +141,82 @@ export function readRefreshCookie(req: Request): string | null {
 /** SHA-256 hash used for refresh tokens and password-reset tokens (raw values are never stored). */
 export function hashToken(raw: string): string {
   return crypto.createHash('sha256').update(raw).digest('hex');
+}
+
+// ---------------------------------------------------------------------------
+// MFA first-enrollment tokens (Phase 3).
+//
+// The deadlock: MFA is mandatory for non-demo Admin / Finance Manager
+// accounts, but POST /auth/mfa/setup requires an authenticated session
+// while login returns 403 before issuing one — so a freshly onboarded
+// real Admin could never log in at all. The fix is a short-lived,
+// setup-scoped token issued by login (only after the password checks
+// out) that authorises ONLY POST /auth/mfa/setup and /auth/mfa/verify,
+// and nothing else.
+//
+// The token is a JWT with NO session claims: it carries `sub` (not
+// `id`), no `name`, no `role` — so resolveSession rejects it as an
+// invalid session token on every other route. It lives at most 10
+// minutes, is bound to one user in one tenant, and dies the moment MFA
+// is enabled (resolveMfaSetupUser refuses already-enrolled accounts).
+// It is never a session: no refresh token is issued for it, and a full
+// login (password + TOTP) is still required afterwards.
+// ---------------------------------------------------------------------------
+const MFA_SETUP_TOKEN_TTL = '10m';
+const MFA_SETUP_PURPOSE = 'mfa-setup';
+
+/** Issue a setup-scoped token for a user who passed password login but has no MFA enrolled yet. */
+export function signMfaSetupToken(user: { id: string; email: string; tenantId: string }): string {
+  return jwt.sign(
+    { sub: user.id, email: user.email, tenantId: user.tenantId, purpose: MFA_SETUP_PURPOSE, jti: crypto.randomUUID() },
+    getJwtSecret(),
+    { expiresIn: MFA_SETUP_TOKEN_TTL },
+  );
+}
+
+/**
+ * Verify a setup-scoped token from the Authorization Bearer header.
+ * Returns the enrolled-to-be user (id/email/name/role/tenantId) or null.
+ * Null on every failure — wrong purpose, expired, wrong tenant, unknown
+ * or suspended tenant, already-enrolled account, demo account, or a role
+ * that does not require MFA. Callers fall through to `authenticate` on
+ * null, so a session JWT simply takes the normal path.
+ */
+export async function resolveMfaSetupUser(req: AuthenticatedRequest): Promise<AuthenticatedUser | null> {
+  const authHeader = req.headers.authorization;
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice('Bearer '.length) : null;
+  if (!token) return null;
+  try {
+    const decoded = jwt.verify(token, getJwtSecret());
+    if (typeof decoded === 'string' || decoded.purpose !== MFA_SETUP_PURPOSE) return null;
+    if (
+      typeof decoded.sub !== 'string' ||
+      typeof decoded.email !== 'string' ||
+      typeof decoded.tenantId !== 'string'
+    ) {
+      return null;
+    }
+    // The request's resolved tenant (when resolution ran) must be the
+    // token's tenant — the token can never enrol MFA on another tenant.
+    if (req.tenant && req.tenant.id !== decoded.tenantId) return null;
+    const user = await prisma.user.findUnique({ where: { id: decoded.sub } });
+    if (!user || user.tenantId !== decoded.tenantId || user.email !== decoded.email) return null;
+    if (!isTenantActive(await getTenantById(decoded.tenantId))) return null;
+    // First enrollment only: an already-enrolled account, a demo account,
+    // or a role that does not require MFA gets nothing from this token.
+    if (user.mfaEnabled) return null;
+    if (user.email.endsWith('@dairyos.enterprise')) return null;
+    if (!['Admin', 'Finance Manager'].includes(normalizeRole(user.role))) return null;
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: normalizeRole(user.role),
+      tenantId: user.tenantId,
+    };
+  } catch {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -153,7 +255,7 @@ export function getClientIp(req: Request): string {
  * (see isLoginLocked) so a stranger cannot lock the account globally.
  * Returns whether this email+IP pair is now locked.
  */
-export async function registerFailedLogin(email: string, ip: string): Promise<{ locked: boolean }> {
+export async function registerFailedLogin(email: string, ip: string, tenantId?: string): Promise<{ locked: boolean }> {
   const key = loginAttemptKey(email, ip);
   const now = Date.now();
   const existing = loginAttempts.get(key);
@@ -163,7 +265,12 @@ export async function registerFailedLogin(email: string, ip: string): Promise<{ 
       : { count: 1, firstAt: now };
   loginAttempts.set(key, attempt);
 
-  const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+  // Tenant-scoped lookup: the same email can exist in several tenants,
+  // and a failed login must only ever touch the row in THIS tenant.
+  const normalized = email.trim().toLowerCase();
+  const user = tenantId
+    ? await prisma.user.findUnique({ where: { tenantId_email: { tenantId, email: normalized } } })
+    : await prisma.user.findFirst({ where: { email: normalized } });
   if (!user) return { locked: attempt.count >= LOGIN_MAX_FAILURES };
 
   await prisma.user.update({
@@ -240,6 +347,24 @@ async function resolveSession(req: AuthenticatedRequest): Promise<SessionResolut
       }
     }
 
+    // ---- Phase 1 tenant checks -------------------------------------------
+    // The token's tenant (absent on pre-Phase-1 tokens) and the tenant
+    // the request resolved to (resolveTenant middleware). The rule is
+    // strict and simple: the resolved tenant MUST equal the token's
+    // tenant — even when the request named no tenant at all (it then
+    // resolved to the default tenant, which only matches a default-tenant
+    // token). A token can therefore never be used on another tenant's
+    // URL, and a request can never silently run as a different tenant
+    // than its URL names. Every rejection below is a generic 401: it
+    // must never confirm whether the other tenant exists.
+    const tokenTenantId = typeof decoded.tenantId === 'string' ? decoded.tenantId : null;
+    const reqTenant = req.tenant;
+    const genericTenantRejection: SessionResolution = {
+      ok: false,
+      status: 401,
+      message: 'Invalid session token.',
+    };
+
     const user = await prisma.user.findUnique({ where: { id: decoded.id } });
     if (!user) {
       // No DB row (e.g. a server-signed service/test token): fall back to the
@@ -247,6 +372,35 @@ async function resolveSession(req: AuthenticatedRequest): Promise<SessionResolut
       // enforced by jwt.verify above; lockout/role-change enforcement only
       // applies to DB-backed users. This preserves the R0 contract that a
       // valid server-issued token authorises by its claims.
+      if (tokenTenantId) {
+        // The token names a tenant: the request must have resolved to
+        // that same tenant, and it must still be Active.
+        if (!reqTenant || reqTenant.id !== tokenTenantId) {
+          return genericTenantRejection;
+        }
+        if (!isTenantActive(await getTenantById(tokenTenantId))) {
+          return genericTenantRejection;
+        }
+        return {
+          ok: true,
+          user: {
+            id: decoded.id,
+            email: decoded.email,
+            name: decoded.name,
+            role: normalizeRole(decoded.role),
+            tenantId: tokenTenantId,
+          },
+          ...(jti ? { sessionJti: jti } : {}),
+        };
+      }
+      // TRANSITION RULE (pre-Phase-1 token, no tenantId): accepted only
+      // until expiry (max 8h) and only when the request resolves to the
+      // default tenant. A token from before tenants existed cannot
+      // authorise any named tenant.
+      const defaultTenantId = await getDefaultTenantId();
+      if (!reqTenant || reqTenant.id !== defaultTenantId) {
+        return genericTenantRejection;
+      }
       return {
         ok: true,
         user: {
@@ -254,12 +408,33 @@ async function resolveSession(req: AuthenticatedRequest): Promise<SessionResolut
           email: decoded.email,
           name: decoded.name,
           role: normalizeRole(decoded.role),
+          tenantId: defaultTenantId,
         },
         ...(jti ? { sessionJti: jti } : {}),
       };
     }
     if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
       return { ok: false, status: 403, message: 'Account locked. Try again later.' };
+    }
+
+    if (tokenTenantId) {
+      // The token names a tenant: the DB row must belong to it, the
+      // request must have resolved to it, and it must be Active.
+      if (user.tenantId !== tokenTenantId) return genericTenantRejection;
+      if (!reqTenant || reqTenant.id !== tokenTenantId) {
+        return genericTenantRejection;
+      }
+      if (!isTenantActive(await getTenantById(tokenTenantId))) {
+        return genericTenantRejection;
+      }
+    } else {
+      // TRANSITION RULE (see above): a pre-Phase-1 token is only valid
+      // for a default-tenant user on a default-tenant request.
+      const defaultTenantId = await getDefaultTenantId();
+      if (user.tenantId !== defaultTenantId) return genericTenantRejection;
+      if (!reqTenant || reqTenant.id !== defaultTenantId) {
+        return genericTenantRejection;
+      }
     }
 
     return {
@@ -271,6 +446,7 @@ async function resolveSession(req: AuthenticatedRequest): Promise<SessionResolut
         // Role is read from the DB so a role change takes effect immediately.
         role: normalizeRole(user.role),
         ...(user.farmerCode ? { farmerCode: user.farmerCode } : {}),
+        tenantId: user.tenantId,
       },
       ...(jti ? { sessionJti: jti } : {}),
     };
