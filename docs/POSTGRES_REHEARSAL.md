@@ -57,7 +57,7 @@ DATABASE_URL="postgresql://dairy_admin:${POSTGRES_PASSWORD}@localhost:5432/dairy
 ```
 
 Expected: a new `prisma/migrations/0001_init_postgres/migration.sql`
-is created. **Review it before proceeding** — check that all 36 models
+is created. **Review it before proceeding** — check that all 39 models
 become tables, that `@unique` fields (e.g. `Farmer.contactNumber`,
 `MilkCollectionRecord.idempotencyKey`) become unique constraints, and
 that no SQLite-isms (`DATETIME`, `AUTOINCREMENT`) survived. Commit
@@ -97,7 +97,7 @@ docker compose -f docker-compose.yml -f docker-compose.postgres.yml --profile po
   "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';"
 ```
 
-Expected: **37 tables** (36 models + `_prisma_migrations`).
+Expected: **40 tables** (39 models + `_prisma_migrations`).
 
 ## Step 4 — Put real-shaped data in, then back it up
 
@@ -190,7 +190,7 @@ Never run it against a live stack.
 When the rehearsal is complete, record in the release notes:
 
 - Date, machine, operator.
-- Migration directory name and table count (expect 37).
+- Migration directory name and table count (expect 40).
 - Backup file name + sha256, restore target, row counts (source vs
   restored — must match).
 - `/ready` and `/api/v1/health` output against the restored DB.
