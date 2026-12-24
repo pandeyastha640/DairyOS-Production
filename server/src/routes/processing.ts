@@ -1,16 +1,20 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 
 export const processingRouter = Router();
 
 // GET /api/v1/processing/batches
 processingRouter.get('/batches', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const batches = await prisma.processingBatch.findMany({
+    const batches = await db.processingBatch.findMany({
       orderBy: { createdAt: 'desc' },
     });
     return res.json({ success: true, count: batches.length, data: batches });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('processing error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -18,6 +22,8 @@ processingRouter.get('/batches', async (req: Request, res: Response) => {
 
 // POST /api/v1/processing/batches
 processingRouter.post('/batches', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const {
       batchId,
@@ -49,11 +55,11 @@ processingRouter.post('/batches', async (req: Request, res: Response) => {
     const assignedBatchId = batchId || `BATCH-${Math.floor(100 + Math.random() * 900)}`;
 
     // Atomic Database Transaction
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await db.$transaction(async (tx) => {
       // 1. Locate source tank or default to largest tank
       let tank = null;
       if (siloId) {
-        tank = await tx.chillingTank.findUnique({ where: { tankCode: siloId } });
+        tank = await tx.chillingTank.findFirst({ where: { tankCode: siloId } });
       }
       if (!tank) {
         tank = await tx.chillingTank.findFirst({
@@ -81,6 +87,7 @@ processingRouter.post('/batches', async (req: Request, res: Response) => {
       // 3. Create Processing Batch
       const batch = await tx.processingBatch.create({
         data: {
+          tenantId,
           batchId: assignedBatchId,
           date,
           pasteurizerLine,
@@ -100,7 +107,7 @@ processingRouter.post('/batches', async (req: Request, res: Response) => {
       // 4. If packaging deduction specified
       let updatedPackaging = null;
       if (packagingItemCode && packagingQtyUsed) {
-        const pkg = await tx.packagingItem.findUnique({ where: { itemCode: packagingItemCode } });
+        const pkg = await tx.packagingItem.findFirst({ where: { itemCode: packagingItemCode } });
         if (pkg) {
           const qty = Number(packagingQtyUsed);
           updatedPackaging = await tx.packagingItem.update({
@@ -116,6 +123,7 @@ processingRouter.post('/batches', async (req: Request, res: Response) => {
       // 5. Audit Log Entry
       const audit = await tx.auditLogEntry.create({
         data: {
+          tenantId,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           userName: operator,
           userRole: 'Plant Manager',
@@ -138,6 +146,9 @@ processingRouter.post('/batches', async (req: Request, res: Response) => {
       data: result,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     return res.status(400).json({
       success: false,
       message: error.message || 'Failed to launch processing batch',
