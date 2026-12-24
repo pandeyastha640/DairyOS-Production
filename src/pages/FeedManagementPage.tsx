@@ -353,7 +353,7 @@ export const FeedManagementPage: React.FC<FeedManagementPageProps> = ({
                         </span>
                       </td>
                       <td className="px-4 py-3.5">{feed.openingStockKg.toLocaleString()} kg</td>
-                      <td className="px-4 py-3.5 font-bold text-emerald-700">
+                      <td className="px-4 py-3.5 font-bold text-forest-700">
                         {feed.purchasedKg > 0 ? `+${feed.purchasedKg.toLocaleString()} kg` : '—'}
                       </td>
                       <td className="px-4 py-3.5 text-stone-600">-{feed.consumedKg.toLocaleString()} kg</td>
@@ -368,7 +368,7 @@ export const FeedManagementPage: React.FC<FeedManagementPageProps> = ({
                         <span className={`px-2 py-0.5 rounded-md font-mono text-[11px] ${
                           feed.daysRemaining <= 4.0
                             ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-cream-100 text-forest-700 border border-gold-200'
                         }`}>
                           {feed.daysRemaining} days
                         </span>
@@ -520,7 +520,7 @@ export const FeedManagementPage: React.FC<FeedManagementPageProps> = ({
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-bold text-forest-950 font-sans">Ration Economic Summary</h3>
-                <span className="text-[11px] font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                <span className="text-[11px] font-mono font-bold text-forest-800 bg-cream-100 px-2 py-0.5 rounded border border-gold-200">
                   BALANCED
                 </span>
               </div>
@@ -538,12 +538,12 @@ export const FeedManagementPage: React.FC<FeedManagementPageProps> = ({
                   <div className="text-[10px] text-stone-500 font-sans">₹{totalDailyCost.toFixed(0)} for entire herd group</div>
                 </div>
 
-                <div className="p-4 bg-emerald-50/70 rounded-xl border border-emerald-200/80">
-                  <div className="text-xs font-bold text-emerald-900 font-sans">Estimated Feed Cost / Litre</div>
-                  <div className="text-3xl font-extrabold text-emerald-800 mt-1 font-mono tracking-tight">
+                <div className="p-4 bg-cream-100/70 rounded-xl border border-gold-200/80">
+                  <div className="text-xs font-bold text-forest-900 font-sans">Estimated Feed Cost / Litre</div>
+                  <div className="text-3xl font-extrabold text-forest-800 mt-1 font-mono tracking-tight">
                     ₹{feedCostPerLitre} <span className="text-sm font-medium">/ L</span>
                   </div>
-                  <div className="text-[11px] text-emerald-800/90 font-sans mt-1.5 leading-relaxed">
+                  <div className="text-[11px] text-forest-800/90 font-sans mt-1.5 leading-relaxed">
                     At ₹38/L milk procurement parity, provides ₹{(38 - parseFloat(feedCostPerLitre)).toFixed(2)} gross contribution margin per litre.
                   </div>
                 </div>
