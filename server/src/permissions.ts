@@ -135,6 +135,12 @@ export const PERMISSIONS: Record<string, string[]> = {
     'settings:write',
     'users:read',
     'users:write',
+    // Tenant onboarding (Phase 2b): ONLY the Admin role holds these, and
+    // the tenants router additionally requires the caller to belong to
+    // the default tenant (the platform-admin rule) — a tenant's own
+    // Admin can never create another tenant.
+    'tenants:read',
+    'tenants:write',
   ],
   'Operations Manager': [
     ...READ_ALL_BUSINESS,
@@ -352,6 +358,11 @@ const PATH_PERMISSIONS: Array<{ path: string; read: string; write: string | null
   // Farmer portal: only the Farmer role (farmer:self); both read and write
   // are gated on that single permission. Row scoping happens in the router.
   { path: '/farmer', read: 'farmer:self', write: 'farmer:self' },
+  // Tenant onboarding (Phase 2b): Admin role only, and the router enforces
+  // the platform-admin rule on top (default tenant only). The router is
+  // mounted before the global auth gate (GET /current is public), so this
+  // entry documents the policy; the router's own guards enforce it.
+  { path: '/tenants', read: 'tenants:read', write: 'tenants:write' },
 ];
 
 export const API_ACCESS: ApiAccessEntry[] = PATH_PERMISSIONS.map(({ path, read, write }) => ({
