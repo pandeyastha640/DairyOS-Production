@@ -55,7 +55,7 @@ export const ControlTowerPage: React.FC<ControlTowerPageProps> = ({
             <span className="px-3 py-1.5 bg-cream-50 text-stone-700 rounded-xl border border-[#ede8df] text-xs font-semibold">
               Shift: Active
             </span>
-            <span className="px-3 py-1.5 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-200 text-xs font-bold font-mono">
+            <span className="px-3 py-1.5 bg-cream-100 text-forest-800 rounded-xl border border-gold-200 text-xs font-bold font-mono">
               Margin: {profitability.grossMarginPct}%
             </span>
           </div>
