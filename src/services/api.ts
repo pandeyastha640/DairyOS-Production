@@ -5,7 +5,20 @@
 
 import { IS_STATIC_DEMO_MODE, unsupportedStaticDemoAction } from '../config/demo';
 
-const API_BASE_URL = '/api/v1';
+const API_BASE_URL = `${tenantApiPrefix()}/api/v1`;
+
+// Phase 3 (tenant-aware login): when the app is served under /t/<slug>/,
+// API calls must carry the same prefix — the server resolves the tenant
+// from it, and the session cookie is scoped to it. Subdomain tenants
+// need no prefix (their cookie is already host-scoped), and neither do
+// default-tenant URLs. The prefix is read once at load: the app's
+// navigation is state-based, so the /t/<slug>/ prefix never changes
+// while the page is alive.
+function tenantApiPrefix(): string {
+  if (typeof window === 'undefined') return '';
+  const match = /^\/t\/([^/]+)/.exec(window.location.pathname);
+  return match ? `/t/${match[1]}` : '';
+}
 
 class ApiService {
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -49,11 +62,73 @@ class ApiService {
         body: JSON.stringify({ email, password }),
       });
     },
+    // MFA login (2026-12-24): login must NOT throw on 401/403 — the
+    // caller needs the status + body to tell "wrong password" apart from
+    // "MFA code required" (401) and "MFA setup required" (403 +
+    // mfaSetupToken). Returns { status, body } and never throws on an
+    // HTTP error (network failure still throws).
+    loginAttempt: async (email: string, password: string, totpCode?: string) => {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, ...(totpCode ? { totpCode } : {}) }),
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      let body: any = {};
+      try {
+        body = await response.json();
+      } catch {
+        body = { success: false, message: `HTTP Error ${response.status}` };
+      }
+      return { status: response.status, body };
+    },
+    // MFA enrolment calls use the short-lived setup-scoped JWT from login
+    // (Bearer), not a session cookie — there is no session yet at this
+    // point. Same no-throw contract as loginAttempt.
+    mfaSetup: async (setupToken: string) => {
+      const response = await fetch(`${API_BASE_URL}/auth/mfa/setup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${setupToken}` },
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      let body: any = {};
+      try {
+        body = await response.json();
+      } catch {
+        body = { success: false, message: `HTTP Error ${response.status}` };
+      }
+      return { status: response.status, body };
+    },
+    mfaVerify: async (setupToken: string, code: string) => {
+      const response = await fetch(`${API_BASE_URL}/auth/mfa/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${setupToken}` },
+        body: JSON.stringify({ code }),
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      let body: any = {};
+      try {
+        body = await response.json();
+      } catch {
+        body = { success: false, message: `HTTP Error ${response.status}` };
+      }
+      return { status: response.status, body };
+    },
     getMe: async () => {
       return this.request<{ success: boolean; user: any }>('/auth/me');
     },
     logout: async () => {
       return this.request<{ success: boolean }>('/auth/logout', { method: 'POST' });
+    },
+  };
+
+  // Tenants Endpoints (Phase 3 — tenant-aware login page)
+  tenants = {
+    getCurrent: async () => {
+      return this.request<{ success: boolean; data: { id: string; slug: string; legalName: string; status: string } }>('/tenants/current');
     },
   };
 
