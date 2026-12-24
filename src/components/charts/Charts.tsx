@@ -24,7 +24,7 @@ export interface AreaTrendChartProps {
 export const AreaTrendChart: React.FC<AreaTrendChartProps> = ({
   data,
   height = 190,
-  primaryColor = '#10b981', // Vibrant emerald
+  primaryColor = '#c96a2e', // Warm terracotta
   secondaryColor = '#f59e0b', // Glowing amber
   primaryLabel = 'Value',
   secondaryLabel,
@@ -53,7 +53,13 @@ export const AreaTrendChart: React.FC<AreaTrendChartProps> = ({
   const maxValue = Math.max(...allValues, 1) * 1.15;
   const minValue = Math.min(0, Math.min(...allValues));
 
-  const getX = (index: number) => paddingX + (index / (data.length - 1)) * (width - paddingX * 2);
+  // A single data point has no span to spread across: centre it instead
+  // of dividing by (length - 1) = 0, which used to produce NaN
+  // coordinates (e.g. a farmer profile with one supply-history entry).
+  const getX = (index: number) =>
+    data.length <= 1
+      ? width / 2
+      : paddingX + (index / (data.length - 1)) * (width - paddingX * 2);
   const getY = (val: number) =>
     height - paddingY - ((val - minValue) / (maxValue - minValue)) * (height - paddingY * 2);
 
@@ -80,10 +86,10 @@ export const AreaTrendChart: React.FC<AreaTrendChartProps> = ({
         <div className="flex items-center gap-4">
           <span className="flex items-center gap-1.5 font-medium">
             <span
-              className="w-3 h-3 rounded-full shadow-xs ring-2 ring-emerald-500/20"
+              className="w-3 h-3 rounded-full shadow-xs ring-2 ring-forest-600/20"
               style={{
                 background: is3D
-                  ? 'radial-gradient(circle at 35% 35%, #6ee7b7, #10b981 60%, #047857 100%)'
+                  ? 'radial-gradient(circle at 35% 35%, #f0c98a, #c96a2e 60%, #8a3413 100%)'
                   : primaryColor,
               }}
             />
@@ -109,7 +115,7 @@ export const AreaTrendChart: React.FC<AreaTrendChartProps> = ({
             <span className="text-stone-500 font-sans font-semibold">
               {data[hoverIndex].label}:
             </span>
-            <span className="text-emerald-700 font-bold">
+            <span className="text-forest-700 font-bold">
               {data[hoverIndex].value.toLocaleString()} {unit}
             </span>
             {hasSecondary && (
@@ -132,16 +138,16 @@ export const AreaTrendChart: React.FC<AreaTrendChartProps> = ({
         <defs>
           {/* Volumetric 3D Area Gradient */}
           <linearGradient id={`area3DGrad_${chartId}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#10b981" stopOpacity="0.38" />
-            <stop offset="50%" stopColor="#059669" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#047857" stopOpacity="0.0" />
+            <stop offset="0%" stopColor="#c96a2e" stopOpacity="0.38" />
+            <stop offset="50%" stopColor="#b4471f" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#8a3413" stopOpacity="0.0" />
           </linearGradient>
 
           {/* Glowing Line Stroke Gradient */}
           <linearGradient id={`line3DGrad_${chartId}`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#059669" />
-            <stop offset="50%" stopColor="#10b981" />
-            <stop offset="100%" stopColor="#34d399" />
+            <stop offset="0%" stopColor="#b4471f" />
+            <stop offset="50%" stopColor="#c96a2e" />
+            <stop offset="100%" stopColor="#e08a3c" />
           </linearGradient>
 
           <linearGradient id={`line3DAmberGrad_${chartId}`} x1="0" y1="0" x2="1" y2="0">
@@ -152,7 +158,7 @@ export const AreaTrendChart: React.FC<AreaTrendChartProps> = ({
 
           {/* 3D Glow Filter */}
           <filter id={`neonGlow_${chartId}`} x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="2.5" stdDeviation="3.5" floodColor="#10b981" floodOpacity="0.3" />
+            <feDropShadow dx="0" dy="2.5" stdDeviation="3.5" floodColor="#c96a2e" floodOpacity="0.3" />
           </filter>
 
           <filter id={`amberGlow_${chartId}`} x="-20%" y="-20%" width="140%" height="140%">
@@ -162,9 +168,9 @@ export const AreaTrendChart: React.FC<AreaTrendChartProps> = ({
           {/* 3D Spherical Node Radial Gradient */}
           <radialGradient id={`nodeSpherePrimary_${chartId}`} cx="35%" cy="35%" r="65%">
             <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="35%" stopColor="#34d399" />
-            <stop offset="70%" stopColor="#10b981" />
-            <stop offset="100%" stopColor="#047857" />
+            <stop offset="35%" stopColor="#e08a3c" />
+            <stop offset="70%" stopColor="#c96a2e" />
+            <stop offset="100%" stopColor="#8a3413" />
           </radialGradient>
 
           <radialGradient id={`nodeSphereSecondary_${chartId}`} cx="35%" cy="35%" r="65%">
@@ -212,7 +218,7 @@ export const AreaTrendChart: React.FC<AreaTrendChartProps> = ({
         {is3D && (
           <polyline
             fill="none"
-            stroke="#064e3b"
+            stroke="#4a1c0c"
             strokeWidth="3.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -294,7 +300,7 @@ export const AreaTrendChart: React.FC<AreaTrendChartProps> = ({
                   y1={paddingY}
                   x2={getX(i)}
                   y2={height - paddingY}
-                  stroke="#10b981"
+                  stroke="#c96a2e"
                   strokeWidth="1.5"
                   strokeDasharray="2 2"
                   opacity="0.7"
@@ -349,20 +355,34 @@ export interface BarComparisonChartProps {
   unit?: string;
   height?: number;
   is3D?: boolean;
+  /** Which stream is selected on the dashboard (2026-12-24 revamp:
+      clicking a bar or a legend chip drives the trend chart). */
+  selectedStream?: 'both' | 'own' | 'farmer';
+  onSelectStream?: (stream: 'both' | 'own' | 'farmer') => void;
 }
 
 export const BarComparisonChart: React.FC<BarComparisonChartProps> = ({
   data,
   labelA,
   labelB,
-  colorA = '#10b981', // Radiant emerald
+  colorA = '#c96a2e', // Warm terracotta
   colorB = '#f59e0b', // Radiant amber/gold
   unit = 'L',
   height = 195,
   is3D = true,
+  selectedStream = 'both',
+  onSelectStream,
 }) => {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const chartId = React.useId ? React.useId().replace(/:/g, '') : 'bar3d';
+
+  if (!data || data.length === 0) {
+    return (
+      <div className="h-40 flex items-center justify-center text-xs text-stone-400 font-medium">
+        No comparison data available
+      </div>
+    );
+  }
 
   const maxVal = Math.max(...data.flatMap((d) => [d.valueA, d.valueB]), 10) * 1.15;
   const width = 600;
@@ -379,21 +399,40 @@ export const BarComparisonChart: React.FC<BarComparisonChartProps> = ({
 
   return (
     <div className="w-full relative select-none">
-      {/* Legend & Hover Info Banner */}
+      {/* Legend & Hover Info Banner — legend chips are stream selectors
+          (2026-12-24 revamp): tap one to drive the trend chart. */}
       <div className="flex items-center justify-between text-xs text-stone-600 mb-3 px-1">
-        <div className="flex items-center gap-4">
-          <span className="flex items-center gap-1.5 font-medium">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => onSelectStream?.('own')}
+            title="Show only Own Herd in the trend chart"
+            className={`flex items-center gap-1.5 font-medium px-2 py-1 rounded-lg border transition-all cursor-pointer ${
+              selectedStream === 'own'
+                ? 'border-[#b4471f] bg-[#fdf3e3] shadow-xs'
+                : 'border-transparent hover:bg-[#fdf3e3]'
+            }`}
+          >
             <span
-              className="w-3 h-3 rounded-md shadow-xs ring-2 ring-emerald-500/20"
+              className="w-3 h-3 rounded-md shadow-xs ring-2 ring-forest-600/20"
               style={{
                 background: is3D
-                  ? 'linear-gradient(135deg, #34d399 0%, #10b981 50%, #047857 100%)'
+                  ? 'linear-gradient(135deg, #e08a3c 0%, #c96a2e 50%, #8a3413 100%)'
                   : colorA,
               }}
             />
-            <span className="font-semibold text-stone-800">{labelA}</span>
-          </span>
-          <span className="flex items-center gap-1.5 font-medium">
+            <span className={`font-semibold ${selectedStream === 'own' ? 'text-[#8a3413]' : 'text-stone-800'}`}>{labelA}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectStream?.('farmer')}
+            title="Show only Farmer Procurement in the trend chart"
+            className={`flex items-center gap-1.5 font-medium px-2 py-1 rounded-lg border transition-all cursor-pointer ${
+              selectedStream === 'farmer'
+                ? 'border-[#c59b27] bg-[#fbf3e2] shadow-xs'
+                : 'border-transparent hover:bg-[#fbf3e2]'
+            }`}
+          >
             <span
               className="w-3 h-3 rounded-md shadow-xs ring-2 ring-amber-500/20"
               style={{
@@ -402,8 +441,17 @@ export const BarComparisonChart: React.FC<BarComparisonChartProps> = ({
                   : colorB,
               }}
             />
-            <span className="font-semibold text-stone-800">{labelB}</span>
-          </span>
+            <span className={`font-semibold ${selectedStream === 'farmer' ? 'text-[#8a6a15]' : 'text-stone-800'}`}>{labelB}</span>
+          </button>
+          {selectedStream !== 'both' && (
+            <button
+              type="button"
+              onClick={() => onSelectStream?.('both')}
+              className="px-2 py-1 rounded-lg text-[11px] font-semibold text-stone-500 hover:text-[#8a3413] border border-[#ede8df] hover:border-[#c59b27] transition-all cursor-pointer"
+            >
+              Show both ×
+            </button>
+          )}
         </div>
 
         {hoverIndex !== null ? (
@@ -411,7 +459,7 @@ export const BarComparisonChart: React.FC<BarComparisonChartProps> = ({
             <span className="text-stone-500 font-sans font-semibold">
               {data[hoverIndex].label}:
             </span>
-            <span className="text-emerald-700 font-bold">
+            <span className="text-forest-700 font-bold">
               {data[hoverIndex].valueA.toLocaleString()} {unit}
             </span>
             <span className="text-stone-300">|</span>
@@ -446,17 +494,17 @@ export const BarComparisonChart: React.FC<BarComparisonChartProps> = ({
 
           {/* BAR A: Vibrant Emerald 3D Facets */}
           <linearGradient id={`gradFrontA_${chartId}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#34d399" />
-            <stop offset="35%" stopColor="#10b981" />
-            <stop offset="100%" stopColor="#047857" />
+            <stop offset="0%" stopColor="#e08a3c" />
+            <stop offset="35%" stopColor="#c96a2e" />
+            <stop offset="100%" stopColor="#8a3413" />
           </linearGradient>
           <linearGradient id={`gradTopA_${chartId}`} x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0%" stopColor="#6ee7b7" />
-            <stop offset="100%" stopColor="#a7f3d0" />
+            <stop offset="0%" stopColor="#f0c98a" />
+            <stop offset="100%" stopColor="#f6e3c0" />
           </linearGradient>
           <linearGradient id={`gradSideA_${chartId}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#065f46" />
-            <stop offset="100%" stopColor="#022c22" />
+            <stop offset="0%" stopColor="#5c2210" />
+            <stop offset="100%" stopColor="#2e1f14" />
           </linearGradient>
 
           {/* BAR B: Radiant Amber/Gold 3D Facets */}
@@ -532,9 +580,15 @@ export const BarComparisonChart: React.FC<BarComparisonChartProps> = ({
                 fill="transparent"
               />
 
-              {/* BAR A (Stream A - Emerald) */}
+              {/* BAR A (Stream A - Terracotta) — click selects the Own Herd
+                  stream for the trend chart (2026-12-24 revamp). */}
               {heightA > 0 && (
-                <g className={isHovered ? 'filter drop-shadow-md' : ''}>
+                <g
+                  className={isHovered ? 'filter drop-shadow-md' : ''}
+                  opacity={selectedStream === 'farmer' ? 0.3 : 1}
+                  onClick={() => onSelectStream?.('own')}
+                  style={{ cursor: onSelectStream ? 'pointer' : undefined }}
+                >
                   {/* Ground Shadow */}
                   {is3D && (
                     <ellipse
@@ -593,9 +647,15 @@ export const BarComparisonChart: React.FC<BarComparisonChartProps> = ({
                 </g>
               )}
 
-              {/* BAR B (Stream B - Amber/Gold) */}
+              {/* BAR B (Stream B - Amber/Gold) — click selects the Farmer
+                  Procurement stream for the trend chart (2026-12-24 revamp). */}
               {heightB > 0 && (
-                <g className={isHovered ? 'filter drop-shadow-md' : ''}>
+                <g
+                  className={isHovered ? 'filter drop-shadow-md' : ''}
+                  opacity={selectedStream === 'own' ? 0.3 : 1}
+                  onClick={() => onSelectStream?.('farmer')}
+                  style={{ cursor: onSelectStream ? 'pointer' : undefined }}
+                >
                   {/* Ground Shadow */}
                   {is3D && (
                     <ellipse
@@ -658,7 +718,7 @@ export const BarComparisonChart: React.FC<BarComparisonChartProps> = ({
               <text
                 x={groupCenter}
                 y={height - 6}
-                fill={isHovered ? '#1b4332' : '#78716c'}
+                fill={isHovered ? '#8a3413' : '#78716c'}
                 fontSize="10"
                 textAnchor="middle"
                 fontFamily="var(--font-sans)"
@@ -784,7 +844,7 @@ export const MiniSparkline: React.FC<{
   color?: string;
   width?: number;
   height?: number;
-}> = ({ points, color = '#1b4332', width = 70, height = 20 }) => {
+}> = ({ points, color = '#8a3413', width = 70, height = 20 }) => {
   if (!points || points.length < 2) return <span className="text-xs text-stone-400 font-mono">-</span>;
 
   const min = Math.min(...points);
