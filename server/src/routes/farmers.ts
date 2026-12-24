@@ -1,11 +1,12 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { resolveContactNumber } from '../utils/contactNumber';
 
 export const farmersRouter = Router();
 
 // GET all farmers with optional cluster and status filtering
 farmersRouter.get('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { status, village, search } = req.query;
     const where: any = {};
@@ -27,7 +28,7 @@ farmersRouter.get('/', async (req: Request, res: Response) => {
       ];
     }
 
-    const farmers = await prisma.farmer.findMany({
+    const farmers = await db.farmer.findMany({
       where,
       orderBy: { name: 'asc' },
     });
@@ -38,6 +39,9 @@ farmersRouter.get('/', async (req: Request, res: Response) => {
       data: farmers,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('farmers error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -45,8 +49,9 @@ farmersRouter.get('/', async (req: Request, res: Response) => {
 
 // GET single farmer by code
 farmersRouter.get('/:code', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const farmer = await prisma.farmer.findUnique({
+    const farmer = await db.farmer.findFirst({
       where: { farmerCode: req.params.code },
       include: {
         collections: {
@@ -62,6 +67,9 @@ farmersRouter.get('/:code', async (req: Request, res: Response) => {
 
     res.json({ success: true, data: farmer });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('farmers error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -69,6 +77,8 @@ farmersRouter.get('/:code', async (req: Request, res: Response) => {
 
 // POST register new farmer
 farmersRouter.post('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const { name, village, contactNumber, phone, cattleCount, bankAccount, ifscCode } = req.body;
 
@@ -91,15 +101,16 @@ farmersRouter.post('/', async (req: Request, res: Response) => {
 
     // Preserve the established FARM-NNN format while skipping occupied codes
     // (a deleted record or imported data can make count + 1 collide).
-    let nextCode = (await prisma.farmer.count()) + 1;
+    let nextCode = (await db.farmer.count()) + 1;
     let farmerCode = `FARM-${String(nextCode).padStart(3, '0')}`;
-    while (await prisma.farmer.findUnique({ where: { farmerCode } })) {
+    while (await db.farmer.findFirst({ where: { farmerCode } })) {
       nextCode += 1;
       farmerCode = `FARM-${String(nextCode).padStart(3, '0')}`;
     }
 
-    const newFarmer = await prisma.farmer.create({
+    const newFarmer = await db.farmer.create({
       data: {
+        tenantId,
         farmerCode,
         name: name.trim(),
         village: village.trim(),
@@ -113,6 +124,9 @@ farmersRouter.post('/', async (req: Request, res: Response) => {
 
     res.status(201).json({ success: true, data: newFarmer });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('farmers error:', error);
     if (error?.code === 'P2002') {
       return res.status(409).json({ success: false, message: 'A farmer with this identifier already exists. Refresh and retry.' });
