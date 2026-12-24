@@ -468,7 +468,7 @@ export const MilkOperationsPage: React.FC = () => {
                   <div>
                     <h3 className="text-sm font-bold text-forest-950 flex items-center gap-2">
                       <span>Own Herd vs Farmer Procurement</span>
-                      <span className="text-[10px] font-mono font-bold bg-emerald-50 text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-mono font-bold bg-cream-100 text-forest-900 border border-gold-200 px-2 py-0.5 rounded-full">
                         3D Volumetric
                       </span>
                     </h3>
@@ -506,7 +506,7 @@ export const MilkOperationsPage: React.FC = () => {
                         onClick={() => setStreamFilter('Own')}
                         className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                           streamFilter === 'Own'
-                            ? 'bg-white text-emerald-800 font-bold shadow-2xs'
+                            ? 'bg-white text-forest-800 font-bold shadow-2xs'
                             : 'text-stone-500 hover:text-stone-800'
                         }`}
                       >
@@ -583,7 +583,7 @@ export const MilkOperationsPage: React.FC = () => {
 
                 {/* Quick Stream Badges */}
                 <div className="flex items-center gap-2 mb-4 pt-1">
-                  <span className="text-[11px] font-mono text-emerald-900 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-md font-semibold">
+                  <span className="text-[11px] font-mono text-forest-900 bg-cream-100 border border-gold-200/80 px-2.5 py-0.5 rounded-md font-semibold">
                     Own Herd: {reconciliation.ownProductionLitres.toLocaleString()} L
                   </span>
                   <span className="text-[11px] font-mono text-amber-900 bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 rounded-md font-semibold">
@@ -599,7 +599,7 @@ export const MilkOperationsPage: React.FC = () => {
                 data={filteredComparisonData}
                 labelA="Own Production (L)"
                 labelB="Farmer Milk (L)"
-                colorA="#10b981"
+                colorA="#c96a2e"
                 colorB="#f59e0b"
                 is3D={true}
               />
@@ -639,7 +639,7 @@ export const MilkOperationsPage: React.FC = () => {
                         onClick={() => setTrendMetricFilter('Inward')}
                         className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                           trendMetricFilter === 'Inward'
-                            ? 'bg-white text-emerald-800 font-bold shadow-2xs'
+                            ? 'bg-white text-forest-800 font-bold shadow-2xs'
                             : 'text-stone-500 hover:text-stone-800'
                         }`}
                       >
@@ -716,7 +716,7 @@ export const MilkOperationsPage: React.FC = () => {
 
                 {/* Quick Metric Badges */}
                 <div className="flex items-center gap-2 mb-4 pt-1">
-                  <span className="text-[11px] font-mono text-emerald-900 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-md font-semibold">
+                  <span className="text-[11px] font-mono text-forest-900 bg-cream-100 border border-gold-200/80 px-2.5 py-0.5 rounded-md font-semibold">
                     Inward Pool: {(reconciliation.ownProductionLitres + reconciliation.farmerProcurementLitres).toLocaleString()} L
                   </span>
                   <span className="text-[11px] font-mono text-amber-900 bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 rounded-md font-semibold">
@@ -734,7 +734,7 @@ export const MilkOperationsPage: React.FC = () => {
 
               <AreaTrendChart
                 data={filteredTrendData}
-                primaryColor="#10b981"
+                primaryColor="#c96a2e"
                 secondaryColor="#f59e0b"
                 primaryLabel="Total Inward Pool"
                 secondaryLabel={trendMetricFilter === 'Inward' ? undefined : 'Processed Outward'}
