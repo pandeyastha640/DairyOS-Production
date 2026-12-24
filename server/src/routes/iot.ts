@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 
 export const iotRouter = Router();
 
@@ -56,8 +56,9 @@ iotRouter.get('/stream', (req: Request, res: Response) => {
 // registered in the database (dbDevices) do not. The four sample entries
 // pretend to be ONLINE with live heartbeats — they are not real hardware.
 iotRouter.get('/devices', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const dbDevices = await prisma.ioTDevice.findMany();
+    const dbDevices = await db.ioTDevice.findMany();
     const staticDevices = [
       {
         id: 'IOT-LACTO-01',
@@ -118,35 +119,47 @@ iotRouter.get('/devices', async (req: Request, res: Response) => {
 // POST /api/v1/iot/register-device
 // Register a new edge IoT device (Analyzer, Scale, or RTD probe)
 iotRouter.post('/register-device', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const { deviceCode, deviceName, deviceType, societyId = 'SOC-ANAND-01', ipAddress } = req.body;
     if (!deviceCode || !deviceName || !deviceType) {
       return res.status(400).json({ success: false, message: 'deviceCode, deviceName, and deviceType are required' });
     }
 
-    const device = await prisma.ioTDevice.upsert({
-      where: { deviceCode },
-      update: {
-        deviceName,
-        deviceType,
-        societyId,
-        ipAddress: ipAddress || '192.168.1.100',
-        lastHeartbeat: new Date(),
-        status: 'Online',
-      },
-      create: {
-        deviceCode,
-        deviceName,
-        deviceType,
-        societyId,
-        ipAddress: ipAddress || '192.168.1.100',
-        status: 'Online',
-      },
-    });
+    // deviceCode alone is no longer unique (@@unique([tenantId, deviceCode])):
+    // look the device up in this tenant first, then update by id or create.
+    const existingDevice = await db.ioTDevice.findFirst({ where: { deviceCode } });
+    const device = existingDevice
+      ? await db.ioTDevice.update({
+          where: { id: existingDevice.id },
+          data: {
+            deviceName,
+            deviceType,
+            societyId,
+            ipAddress: ipAddress || '192.168.1.100',
+            lastHeartbeat: new Date(),
+            status: 'Online',
+          },
+        })
+      : await db.ioTDevice.create({
+          data: {
+            tenantId,
+            deviceCode,
+            deviceName,
+            deviceType,
+            societyId,
+            ipAddress: ipAddress || '192.168.1.100',
+            status: 'Online',
+          },
+        });
 
     broadcastSSE('DEVICE_REGISTERED', device);
     return res.status(201).json({ success: true, message: 'Device registered successfully', data: device });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('iot error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -155,15 +168,16 @@ iotRouter.post('/register-device', async (req: Request, res: Response) => {
 // POST /api/v1/iot/telemetry
 // Direct IoT Edge Gateway Webhook (ESP32 / Raspberry Pi / PLC Gateway)
 iotRouter.post('/telemetry', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { deviceCode, temperatureC, volumeLitres, agitatorRunning, tankCode = 'TANK-A' } = req.body;
 
     if (tankCode) {
-      const tank = await prisma.chillingTank.findFirst({
+      const tank = await db.chillingTank.findFirst({
         where: { OR: [{ tankCode }, { id: tankCode }] },
       });
       if (tank) {
-        const updated = await prisma.chillingTank.update({
+        const updated = await db.chillingTank.update({
           where: { id: tank.id },
           data: {
             ...(temperatureC !== undefined && { temperatureC: Number(temperatureC) }),
@@ -177,7 +191,7 @@ iotRouter.post('/telemetry', async (req: Request, res: Response) => {
     }
 
     if (deviceCode) {
-      await prisma.ioTDevice.updateMany({
+      await db.ioTDevice.updateMany({
         where: { deviceCode },
         data: { lastHeartbeat: new Date(), status: 'Online' },
       });
@@ -185,6 +199,9 @@ iotRouter.post('/telemetry', async (req: Request, res: Response) => {
 
     return res.json({ success: true, message: 'Edge telemetry ingested and broadcast to live subscribers' });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('iot error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -214,6 +231,8 @@ iotRouter.post('/scale-reading', (req: Request, res: Response) => {
 // POST /api/v1/iot/lactoscan
 // Hardware Ingestion: Receives serial packet from Lactoscan Analyzer & Digital Scale
 iotRouter.post('/lactoscan', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const {
       farmerCode,
@@ -237,15 +256,16 @@ iotRouter.post('/lactoscan', async (req: Request, res: Response) => {
 
     const quantity = volumeLitres ? Number(volumeLitres) : +(Number(weightKg) / 1.030).toFixed(1);
 
-    let farmer = await prisma.farmer.findFirst({
+    let farmer = await db.farmer.findFirst({
       where: { OR: [{ farmerCode }, { id: farmerCode }] },
     });
 
     if (!farmer) {
-      farmer = await prisma.farmer.findFirst();
+      farmer = await db.farmer.findFirst();
       if (!farmer) {
-        farmer = await prisma.farmer.create({
+        farmer = await db.farmer.create({
           data: {
+            tenantId,
             farmerCode: farmerCode || 'FARM-001',
             name: req.body.farmerName || 'Rameshwar Patel',
             village: 'Anand District',
@@ -274,9 +294,10 @@ iotRouter.post('/lactoscan', async (req: Request, res: Response) => {
     const dateStr = now.toISOString().split('T')[0];
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-    const collection = await prisma.$transaction(async (tx) => {
+    const collection = await db.$transaction(async (tx) => {
       const rec = await tx.milkCollectionRecord.create({
         data: {
+          tenantId,
           collectionCode,
           farmerId: farmer.farmerCode,
           farmerName: farmer.name,
@@ -310,6 +331,7 @@ iotRouter.post('/lactoscan', async (req: Request, res: Response) => {
 
       await tx.auditLogEntry.create({
         data: {
+          tenantId,
           timestamp: timeStr,
           userName: 'Lactoscan IoT Daemon',
           userRole: 'IoT Hardware',
@@ -335,6 +357,9 @@ iotRouter.post('/lactoscan', async (req: Request, res: Response) => {
       data: collection,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('iot error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -343,6 +368,7 @@ iotRouter.post('/lactoscan', async (req: Request, res: Response) => {
 // POST /api/v1/iot/silo-telemetry
 // Silo Thermal & Level Sensor Ping (MQTT / Industrial PLC Gateway)
 iotRouter.post('/silo-telemetry', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { tankCode, temperatureC, volumeLitres, agitatorRunning } = req.body;
 
@@ -350,7 +376,7 @@ iotRouter.post('/silo-telemetry', async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: 'tankCode is required' });
     }
 
-    const tank = await prisma.chillingTank.findFirst({
+    const tank = await db.chillingTank.findFirst({
       where: { OR: [{ tankCode }, { id: tankCode }] },
     });
 
@@ -358,7 +384,7 @@ iotRouter.post('/silo-telemetry', async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, message: `Tank ${tankCode} not found` });
     }
 
-    const updated = await prisma.chillingTank.update({
+    const updated = await db.chillingTank.update({
       where: { id: tank.id },
       data: {
         ...(temperatureC !== undefined && { temperatureC: Number(temperatureC) }),
@@ -376,6 +402,9 @@ iotRouter.post('/silo-telemetry', async (req: Request, res: Response) => {
       data: updated,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('iot error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
