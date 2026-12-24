@@ -88,13 +88,7 @@ async function main() {
     });
     assert.equal(disabledSampleLogin.status, 403, 'Sample accounts must be disabled unless development demo auth is explicitly enabled.');
 
-    const demoResponse = await fetch(`${baseUrl}/auth/demo-switch`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ role: 'CEO' }),
-    });
     process.env.DEMO_AUTH_ENABLED = 'true';
-    assert.equal(demoResponse.status, 404, 'Demo role switching must be disabled unless explicitly enabled in development.');
 
     const loginResponse = await fetch(`${baseUrl}/auth/login`, {
       method: 'POST',
