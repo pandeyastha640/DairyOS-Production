@@ -103,7 +103,7 @@ export const BankPayoutBatchModal: React.FC<BankPayoutBatchModalProps> = ({
         {/* Simulation Banner */}
         <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-emerald-950/80 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+            <div className="w-9 h-9 rounded-lg bg-forest-950/80 border border-forest-600/40 flex items-center justify-center text-gold-500">
               <Building className="w-5 h-5" />
             </div>
             <div>
@@ -136,7 +136,7 @@ export const BankPayoutBatchModal: React.FC<BankPayoutBatchModalProps> = ({
 
           <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-3">
             <div className="text-[11px] text-[#8b949e]">Pending amount preview</div>
-            <div className="text-xl font-bold font-mono text-emerald-400 mt-1">
+            <div className="text-xl font-bold font-mono text-gold-500 mt-1">
               ₹{pendingAmount.toLocaleString('en-IN')}
             </div>
             <div className="text-[10px] text-[#8b949e] mt-0.5">Calculated two-axis payable</div>
@@ -159,11 +159,11 @@ export const BankPayoutBatchModal: React.FC<BankPayoutBatchModalProps> = ({
               onClick={() => setGatewayMode('instant_imps')}
               className={`p-3 rounded-lg border text-xs cursor-pointer transition-all flex items-start gap-3 ${
                 gatewayMode === 'instant_imps'
-                  ? 'bg-emerald-950/30 border-emerald-500/50 text-[#f0f6fc]'
+                  ? 'bg-forest-950/30 border-forest-600/50 text-[#f0f6fc]'
                   : 'bg-[#0d1117] border-[#30363d] text-[#8b949e] hover:border-[#58a6ff]'
               }`}
             >
-              <Zap className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <Zap className="w-4 h-4 text-gold-500 shrink-0 mt-0.5" />
               <div>
                 <div className="font-semibold text-[#f0f6fc]">Simulated payout preview</div>
                 <div className="text-[11px] text-[#8b949e] mt-0.5">
@@ -222,10 +222,10 @@ export const BankPayoutBatchModal: React.FC<BankPayoutBatchModalProps> = ({
           <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3">
             <div className="flex items-center justify-between mb-1.5 text-xs">
               <span className="font-mono text-[#8b949e] flex items-center gap-1.5">
-                <Receipt className="w-3.5 h-3.5 text-emerald-400" />
+                <Receipt className="w-3.5 h-3.5 text-gold-500" />
                 <span>Simulation log</span>
               </span>
-              {isProcessing && <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />}
+              {isProcessing && <Loader2 className="w-3.5 h-3.5 animate-spin text-gold-500" />}
             </div>
             <div className="font-mono text-[11px] text-[#58a6ff] space-y-0.5 bg-black/40 p-2 rounded border border-[#21262d] max-h-28 overflow-y-auto">
               {liveStreamLogs.map((log, i) => (
@@ -237,19 +237,19 @@ export const BankPayoutBatchModal: React.FC<BankPayoutBatchModalProps> = ({
 
         {/* Simulation Result Banner */}
         {payoutResult && (
-          <div className="p-3 bg-emerald-950/40 border border-emerald-500/50 rounded-lg flex items-center justify-between text-xs text-emerald-300">
+          <div className="p-3 bg-forest-950/40 border border-forest-600/50 rounded-lg flex items-center justify-between text-xs text-gold-500">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-5 h-5 text-gold-500 shrink-0" />
               <div>
                 <div className="font-bold">
                   {payoutResult.previewOnly ? 'Local preview calculated' : `Simulation complete: ${payoutResult.simulatedCount} preview record(s) saved.`}
                 </div>
-                <div className="text-[11px] text-emerald-300/80">
+                <div className="text-[11px] text-gold-500/80">
                   Preview total ₹{payoutResult.totalAmountSimulated.toLocaleString('en-IN')}. {payoutResult.previewOnly ? 'Not saved to the ledger. ' : ''}No money moved and no UTR was issued.
                 </div>
               </div>
             </div>
-            <span className="px-2 py-0.5 bg-emerald-900 border border-emerald-600 rounded font-mono font-bold text-xs text-emerald-200">
+            <span className="px-2 py-0.5 bg-forest-900 border border-forest-600 rounded font-mono font-bold text-xs text-gold-200">
               SIMULATED
             </span>
           </div>
@@ -269,7 +269,7 @@ export const BankPayoutBatchModal: React.FC<BankPayoutBatchModalProps> = ({
             type="button"
             onClick={handleExecuteDisbursement}
             disabled={isProcessing}
-            className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-lg text-xs font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2 bg-forest-600 hover:bg-forest-600 disabled:opacity-50 text-white rounded-lg text-xs font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer"
           >
             {isProcessing ? (
               <>
