@@ -223,11 +223,11 @@ export const GSTInvoiceModal: React.FC<GSTInvoiceModalProps> = ({
           GST treatment unverified — rates, HSN codes and place of supply must be confirmed with a Chartered Accountant before this invoice is issued. No GST compliance is claimed.
         </div>
         {/* Action Header Ribbon (Hidden during print) */}
-        <div className="print:hidden flex flex-wrap items-center justify-between gap-3 p-3 bg-[#0d1117] border border-[#30363d] rounded-lg">
+        <div className="print:hidden flex flex-wrap items-center justify-between gap-3 p-3 bg-[#241710] border border-[#6b4e33] rounded-lg">
           {/* Copy Selector */}
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-[#8b949e] font-medium">Invoice Copy:</span>
-            <div className="flex bg-[#161b22] border border-[#30363d] rounded p-0.5">
+            <span className="text-[#c9a97e] font-medium">Invoice Copy:</span>
+            <div className="flex bg-[#2e1f14] border border-[#6b4e33] rounded p-0.5">
               {(['Original', 'Duplicate', 'Triplicate'] as const).map((copy) => (
                 <button
                   key={copy}
@@ -235,7 +235,7 @@ export const GSTInvoiceModal: React.FC<GSTInvoiceModalProps> = ({
                   className={`px-2.5 py-1 text-xs rounded transition-colors ${
                     copyType === copy
                       ? 'bg-[#388bfd] text-white font-semibold'
-                      : 'text-[#8b949e] hover:text-[#f0f6fc]'
+                      : 'text-[#c9a97e] hover:text-[#fdf6ec]'
                   }`}
                 >
                   {copy === 'Original' ? 'Original (Buyer)' : copy === 'Duplicate' ? 'Duplicate (Transporter)' : 'Triplicate (Supplier)'}
@@ -498,13 +498,13 @@ export const GSTInvoiceModal: React.FC<GSTInvoiceModalProps> = ({
         </div>
 
         {/* Dispatch Controls (if not dispatched yet) */}
-        <div className="print:hidden bg-[#161b22] border border-[#30363d] rounded-lg p-3">
+        <div className="print:hidden bg-[#2e1f14] border border-[#6b4e33] rounded-lg p-3">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 text-[#58a6ff]" />
-              <span className="text-xs font-semibold text-[#f0f6fc]">Logistics Dispatch & Gate Pass</span>
+              <span className="text-xs font-semibold text-[#fdf6ec]">Logistics Dispatch & Gate Pass</span>
             </div>
-            <span className="text-xs font-mono text-[#8b949e]">Status: {totals.fulfillmentStatus || 'Pending Dispatch'}</span>
+            <span className="text-xs font-mono text-[#c9a97e]">Status: {totals.fulfillmentStatus || 'Pending Dispatch'}</span>
           </div>
 
           {IS_STATIC_DEMO_MODE ? (
@@ -517,23 +517,23 @@ export const GSTInvoiceModal: React.FC<GSTInvoiceModalProps> = ({
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-[#8b949e]">Vehicle:</span>
+                <span className="text-xs text-[#c9a97e]">Vehicle:</span>
                 <input
                   type="text"
                   value={vehicleNumber}
                   onChange={(e) => setVehicleNumber(e.target.value)}
-                  className="bg-[#0d1117] border border-[#30363d] rounded px-2 py-1 text-xs text-[#f0f6fc] w-32 font-mono"
+                  className="bg-[#241710] border border-[#6b4e33] rounded px-2 py-1 text-xs text-[#fdf6ec] w-32 font-mono"
                   placeholder="GJ-07-TY-4421"
                 />
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-[#8b949e]">Driver:</span>
+                <span className="text-xs text-[#c9a97e]">Driver:</span>
                 <input
                   type="text"
                   value={driverName}
                   onChange={(e) => setDriverName(e.target.value)}
-                  className="bg-[#0d1117] border border-[#30363d] rounded px-2 py-1 text-xs text-[#f0f6fc] w-32"
+                  className="bg-[#241710] border border-[#6b4e33] rounded px-2 py-1 text-xs text-[#fdf6ec] w-32"
                   placeholder="Suresh Parmar"
                 />
               </div>
