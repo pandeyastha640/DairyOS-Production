@@ -31,7 +31,8 @@ farmerPortalRouter.get('/me', async (req: AuthenticatedRequest, res: Response) =
     }
     return res.json({ success: true, data: farmer });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('farmerPortal error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -54,7 +55,8 @@ farmerPortalRouter.get('/collections', async (req: AuthenticatedRequest, res: Re
       data: collections,
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('farmerPortal error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -78,6 +80,7 @@ farmerPortalRouter.get('/payments', async (req: AuthenticatedRequest, res: Respo
     });
     return res.json({ success: true, count: payments.length, data: payments });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('farmerPortal error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
