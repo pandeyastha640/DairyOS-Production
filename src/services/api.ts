@@ -49,12 +49,6 @@ class ApiService {
         body: JSON.stringify({ email, password }),
       });
     },
-    demoSwitch: async (role: string) => {
-      return this.request<{ success: boolean; user: any }>('/auth/demo-switch', {
-        method: 'POST',
-        body: JSON.stringify({ role }),
-      });
-    },
     getMe: async () => {
       return this.request<{ success: boolean; user: any }>('/auth/me');
     },
