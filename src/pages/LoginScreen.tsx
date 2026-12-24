@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Role } from '../types/dairy';
-import { Milk, ArrowRight, UserCheck, AlertCircle, Loader2, Sparkles, ShieldCheck } from 'lucide-react';
+import { Milk, ArrowRight, UserCheck, AlertCircle, Loader2, Sparkles, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { api } from '../services/api';
 import { useDairyERP } from '../context/DairyERPContext';
 import { translate } from '../i18n';
@@ -14,6 +14,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   const { language, setLanguage } = useDairyERP();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -138,14 +139,25 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             <label className="block text-xs font-semibold text-stone-700 mb-1 font-sans">
               {translate(language, 'Security Credential')}
             </label>
-            <input
-              required
-              autoComplete="current-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-[#fdfcfb] border border-[#ede8df] focus:border-forest-600 focus:bg-white rounded-xl px-3.5 py-2.5 text-xs text-forest-950 outline-none transition-all font-mono"
-            />
+            <div className="relative">
+              <input
+                required
+                autoComplete="current-password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-[#fdfcfb] border border-[#ede8df] focus:border-forest-600 focus:bg-white rounded-xl px-3.5 py-2.5 pr-10 text-xs text-forest-950 outline-none transition-all font-mono"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                title={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-stone-400 hover:text-forest-800 hover:bg-cream-100 transition-colors cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <button
