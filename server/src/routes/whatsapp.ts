@@ -1,5 +1,5 @@
 import { Router, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { writeAudit, genCode, today, asNumber, handleRouteError } from './svkkHelpers';
 
@@ -11,12 +11,13 @@ const NEXT_STATUS: Record<string, string> = { Received: 'Confirmed', Confirmed: 
 
 // GET /api/v1/whatsapp/orders — list WhatsApp orders
 whatsappRouter.get('/orders', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { status, phone } = req.query;
     const where: any = {};
     if (typeof status === 'string' && status) where.status = status;
     if (typeof phone === 'string' && phone) where.phone = phone;
-    const orders = await prisma.whatsappOrder.findMany({ where, orderBy: { createdAt: 'desc' } });
+    const orders = await db.whatsappOrder.findMany({ where, orderBy: { createdAt: 'desc' } });
     return res.json({ success: true, count: orders.length, data: orders });
   } catch (error: any) {
     return handleRouteError(res, error, 'Could not list WhatsApp orders.');
@@ -25,6 +26,8 @@ whatsappRouter.get('/orders', async (req: AuthenticatedRequest, res: Response) =
 
 // POST /api/v1/whatsapp/orders — create from a WhatsApp-style payload
 whatsappRouter.post('/orders', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const { customerName, phone, product, quantity, channel = 'WhatsApp' } = req.body;
     if (!customerName || typeof customerName !== 'string' || !customerName.trim()) {
@@ -41,9 +44,10 @@ whatsappRouter.post('/orders', async (req: AuthenticatedRequest, res: Response) 
       return res.status(400).json({ success: false, message: 'quantity must be a positive whole number.' });
     }
     const orderRef = genCode('WA');
-    const created = await prisma.$transaction(async (tx) => {
+    const created = await db.$transaction(async (tx) => {
       const row = await tx.whatsappOrder.create({
         data: {
+          tenantId,
           orderRef,
           customerName: customerName.trim(),
           phone: phone.trim(),
@@ -69,8 +73,9 @@ whatsappRouter.post('/orders', async (req: AuthenticatedRequest, res: Response) 
 
 // GET /api/v1/whatsapp/orders/:id — 404 if missing
 whatsappRouter.get('/orders/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const order = await prisma.whatsappOrder.findFirst({
+    const order = await db.whatsappOrder.findFirst({
       where: { OR: [{ id: req.params.id }, { orderRef: req.params.id }] },
     });
     if (!order) return res.status(404).json({ success: false, message: 'WhatsApp order not found.' });
@@ -82,9 +87,10 @@ whatsappRouter.get('/orders/:id', async (req: AuthenticatedRequest, res: Respons
 
 // PUT /api/v1/whatsapp/orders/:id — forward-only status transitions; details editable while Received
 whatsappRouter.put('/orders/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { status, customerName, phone, product, quantity } = req.body;
-    const existing = await prisma.whatsappOrder.findFirst({
+    const existing = await db.whatsappOrder.findFirst({
       where: { OR: [{ id: req.params.id }, { orderRef: req.params.id }] },
     });
     if (!existing) return res.status(404).json({ success: false, message: 'WhatsApp order not found.' });
@@ -108,7 +114,7 @@ whatsappRouter.put('/orders/:id', async (req: AuthenticatedRequest, res: Respons
         return res.status(409).json({ success: false, message: 'Order details can only be changed while the order is Received.' });
       }
     }
-    const updated = await prisma.$transaction(async (tx) => {
+    const updated = await db.$transaction(async (tx) => {
       const row = await tx.whatsappOrder.update({
         where: { id: existing.id },
         data: {
@@ -138,8 +144,10 @@ whatsappRouter.put('/orders/:id', async (req: AuthenticatedRequest, res: Respons
 // No order facts are fabricated: the unit rate must come from the request body or
 // from the matching ProductMaster selling price; without either, this returns 409.
 whatsappRouter.post('/orders/:id/convert', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
-    const existing = await prisma.whatsappOrder.findFirst({
+    const existing = await db.whatsappOrder.findFirst({
       where: { OR: [{ id: req.params.id }, { orderRef: req.params.id }] },
     });
     if (!existing) return res.status(404).json({ success: false, message: 'WhatsApp order not found.' });
@@ -159,7 +167,7 @@ whatsappRouter.post('/orders/:id/convert', async (req: AuthenticatedRequest, res
     if (bodyRate !== null && bodyRate !== undefined && bodyRate < 0) {
       return res.status(400).json({ success: false, message: 'unitRate must be 0 or more.' });
     }
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await db.$transaction(async (tx) => {
       let unitRate = bodyRate ?? null;
       let rateSource = 'request';
       if (unitRate === null) {
@@ -181,6 +189,7 @@ whatsappRouter.post('/orders/:id/convert', async (req: AuthenticatedRequest, res
       const totalAmount = +(existing.quantity * unitRate).toFixed(2);
       const salesOrder = await tx.salesOrder.create({
         data: {
+          tenantId,
           orderNumber: existing.orderRef,
           date: today(),
           customerName: existing.customerName,
@@ -217,8 +226,9 @@ whatsappRouter.post('/orders/:id/convert', async (req: AuthenticatedRequest, res
 
 // DELETE /api/v1/whatsapp/orders/:id — blocked once converted to a sales order
 whatsappRouter.delete('/orders/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const existing = await prisma.whatsappOrder.findFirst({
+    const existing = await db.whatsappOrder.findFirst({
       where: { OR: [{ id: req.params.id }, { orderRef: req.params.id }] },
     });
     if (!existing) return res.status(404).json({ success: false, message: 'WhatsApp order not found.' });
@@ -228,7 +238,7 @@ whatsappRouter.delete('/orders/:id', async (req: AuthenticatedRequest, res: Resp
         message: `Cannot delete ${existing.orderRef}: it is linked to sales order ${existing.salesOrderId}.`,
       });
     }
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await tx.whatsappOrder.delete({ where: { id: existing.id } });
       await writeAudit(tx, req, {
         module: 'WhatsApp Orders',
