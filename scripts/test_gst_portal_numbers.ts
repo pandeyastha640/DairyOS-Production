@@ -13,6 +13,7 @@ import {
   authorizeApiRequest,
 } from '../server/src/middleware/auth';
 import { assertIsolatedTestDatabase } from './assertIsolatedTestDatabase';
+import { encryptTotpSecret, generateTotpCode, generateTotpSecret } from '../server/src/totp';
 
 // D7 — GST portal-issued numbers, record-only. The ERP never generates an
 // e-way bill number or an e-invoice IRN / acknowledgement: an authorised
@@ -52,11 +53,16 @@ async function main() {
     console.log(`PASS: ${label}`);
   };
 
+  // Admin / Finance Manager accounts must have MFA enrolled to log in
+  // (login enforces MFA for those roles on non-demo accounts). Enrol a
+  // TOTP secret for them here and send a valid code at login.
+  const totpSecrets = new Map<string, string>();
   const loginCookie = async (email: string) => {
+    const totpCode = totpSecrets.get(email);
     const res = await fetch(`${baseUrl}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, ...(totpCode ? { totpCode: generateTotpCode(totpCode) } : {}) }),
     });
     assert.equal(res.status, 200, `login succeeds for ${email}`);
     return (res.headers.get('set-cookie') || '').split(';')[0];
@@ -80,8 +86,17 @@ async function main() {
   try {
     const mkUser = async (role: string) => {
       const email = `d7-${role.toLowerCase().replace(/[^a-z]+/g, '-')}-${suffix}@test.invalid`;
+      const needsMfa = role === 'Finance Manager' || role === 'Admin';
+      const totpSecret = needsMfa ? generateTotpSecret() : null;
+      if (totpSecret) totpSecrets.set(email, totpSecret);
       const user = await prisma.user.create({
-        data: { email, name: `Isolated D7 ${role} Tester`, role, passwordHash },
+        data: {
+          email,
+          name: `Isolated D7 ${role} Tester`,
+          role,
+          passwordHash,
+          ...(totpSecret ? { mfaEnabled: true, mfaSecret: encryptTotpSecret(totpSecret) } : {}),
+        },
       });
       userIds.push(user.id);
       return email;
