@@ -249,23 +249,15 @@ function AppContent() {
     window.dispatchEvent(new Event('dairyos:authenticated'));
   };
 
-  const allowRoleSwitch = IS_STATIC_DEMO_MODE || (import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_AUTH === 'true');
-  const handleRoleSwitch = async (role: Role) => {
-    if (IS_STATIC_DEMO_MODE) {
-      localStorage.setItem(STATIC_DEMO_ROLE_KEY, role);
-      setCurrentRole(role);
-      return;
-    }
-    if (!allowRoleSwitch) return;
-    try {
-      const session = await api.auth.demoSwitch(role);
-      if (session.success && session.user?.role && Object.prototype.hasOwnProperty.call(ROLE_ALLOWED_MODULES, session.user.role)) {
-        setCurrentRole(session.user.role as Role);
-        window.dispatchEvent(new Event('dairyos:authenticated'));
-      }
-    } catch (error) {
-      console.warn('Development demo role switch failed:', error);
-    }
+  // Role switching exists ONLY in the browser-only static demo (no
+  // server). The server-backed demo switch was removed with POST
+  // /auth/demo-switch: a signed-in server session's role comes from the
+  // database and cannot be switched from the client.
+  const allowRoleSwitch = IS_STATIC_DEMO_MODE;
+  const handleRoleSwitch = (role: Role) => {
+    if (!IS_STATIC_DEMO_MODE) return;
+    localStorage.setItem(STATIC_DEMO_ROLE_KEY, role);
+    setCurrentRole(role);
   };
 
   // Public farmer self-registration route: #/farmer-register. It renders
