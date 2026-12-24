@@ -26,6 +26,7 @@ import { syncRouter } from './routes/sync';
 import { farmerPortalRouter } from './routes/farmerPortal';
 import { farmerRegistrationRouter } from './routes/farmerRegistration';
 import { farmerPortalAccessRouter } from './routes/farmerPortalAccess';
+import { tenantsRouter } from './routes/tenants';
 import { bankAccountsRouter } from './routes/bankAccounts';
 import { inventoryRouter } from './routes/inventory';
 import { feedRouter } from './routes/feed';
@@ -36,6 +37,7 @@ import { settingsRouter } from './routes/settings';
 import { prisma } from './prisma';
 import { connectMongo, disconnectMongo, isMongoConnected } from './mongodb';
 import { authenticate, authorizeApiRequest, AuthenticatedRequest, validateAuthConfiguration } from './middleware/auth';
+import { resolveTenant } from './middleware/tenant';
 import { authRateLimiter, webhookRateLimiter } from './middleware/rateLimit';
 
 dotenv.config();
@@ -102,6 +104,15 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
+// Tenant resolution (Phase 1) runs before every route, including the
+// public ones: subdomain `<slug>.erp.example.com`, then the `/t/<slug>/`
+// path prefix (stripped so existing routes keep working), then the
+// default tenant. It sets req.tenant / req.tenantSpecified; unknown
+// slugs 404 here and never silently fall back to the default tenant.
+// It must stay BEFORE the /api/v1 auth gate below — the gate's JWT
+// tenant checks read the tenant this middleware resolved.
+app.use(resolveTenant);
+
 // Liveness & Readiness Probes for Kubernetes / Docker / Cloud Run
 app.get('/healthz', (_req: Request, res: Response) => {
   res.status(200).json({ status: 'UP', timestamp: new Date().toISOString() });
@@ -157,6 +168,14 @@ app.use('/api/v1/farmer', farmerRegistrationRouter);
 // reason as the registration router above. Non-matching requests fall
 // through to the portal router.
 app.use('/api/v1/farmer', farmerPortalAccessRouter);
+
+// Tenant onboarding (Phase 2b: public GET /tenants/current + platform-admin
+// POST / and GET /) mounts under /api/v1/tenants, before the global auth
+// gate, for the same reason as the farmer routers above: /current must be
+// reachable without a session (the login page reads it). The router
+// enforces authenticate + tenants:* + the platform-admin rule on its
+// protected routes itself, so mounting before the gate does not open them.
+app.use('/api/v1/tenants', tenantsRouter);
 
 // Every business API requires a valid server-issued session and a server-side role policy.
 // The payment callback is exempt from browser sessions and verifies its provider HMAC itself.
@@ -226,6 +245,8 @@ app.get('/', (req: Request, res: Response) => {
       '/api/v1/packaging',
       '/api/v1/settings',
       '/api/v1/settings/pricing',
+      '/api/v1/tenants',
+      '/api/v1/tenants/current',
       '/api/v1/metrics/summary',
       '/api/v1/iot/devices',
       '/api/v1/iot/lactoscan',
