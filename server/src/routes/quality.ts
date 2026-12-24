@@ -11,7 +11,8 @@ qualityRouter.get('/tests', async (req: Request, res: Response) => {
     });
     return res.json({ success: true, count: tests.length, data: tests });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('quality error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -83,7 +84,8 @@ qualityRouter.post('/tests', async (req: Request, res: Response) => {
       data: test,
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('quality error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -174,7 +176,8 @@ qualityRouter.get('/tests/:id/certificate', async (req: Request, res: Response) 
 
     return res.json({ success: true, data: certificatePayload });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('quality error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -211,7 +214,8 @@ qualityRouter.post('/tests/:id/certify', async (req: Request, res: Response) => 
       issuedAt: new Date().toISOString(),
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('quality error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
