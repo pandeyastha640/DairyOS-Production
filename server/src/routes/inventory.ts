@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { AuthenticatedRequest } from '../middleware/auth';
 
 export const inventoryRouter = Router();
@@ -56,6 +56,7 @@ function parseItem(body: any): { ok: false; message: string } | { ok: true; data
 async function writeAudit(tx: any, req: AuthenticatedRequest, action: string, recordId: string, description: string): Promise<void> {
   await tx.auditLogEntry.create({
     data: {
+      tenantId: req.tenant!.id,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       userName: req.user?.name || 'System',
       userRole: req.user?.role || '',
@@ -69,6 +70,9 @@ async function writeAudit(tx: any, req: AuthenticatedRequest, action: string, re
 }
 
 function handleError(res: Response, error: any) {
+  if (error?.code === 'P2025') {
+    return res.status(404).json({ success: false, message: 'Record not found.' });
+  }
   if (error?.code === 'P2002') {
     return res.status(409).json({ success: false, message: 'An inventory item with this SKU already exists.' });
   }
@@ -80,6 +84,7 @@ function handleError(res: Response, error: any) {
 
 // GET /api/v1/inventory — list
 inventoryRouter.get('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { category, search } = req.query;
     const where: any = {};
@@ -87,9 +92,12 @@ inventoryRouter.get('/', async (req: Request, res: Response) => {
     if (typeof search === 'string' && search.trim()) {
       where.OR = [{ sku: { contains: search } }, { name: { contains: search } }];
     }
-    const items = await prisma.inventoryItem.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100 });
+    const items = await db.inventoryItem.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100 });
     res.json({ success: true, count: items.length, data: items });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('inventory error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -97,14 +105,18 @@ inventoryRouter.get('/', async (req: Request, res: Response) => {
 
 // GET /api/v1/inventory/:sku/movements — ledger for one SKU
 inventoryRouter.get('/:sku/movements', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const movements = await prisma.inventoryMovement.findMany({
+    const movements = await db.inventoryMovement.findMany({
       where: { sku: req.params.sku },
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
     res.json({ success: true, count: movements.length, data: movements });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('inventory error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -112,13 +124,17 @@ inventoryRouter.get('/:sku/movements', async (req: Request, res: Response) => {
 
 // GET /api/v1/inventory/:id — by id or SKU
 inventoryRouter.get('/:id', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const item = await prisma.inventoryItem.findFirst({
+    const item = await db.inventoryItem.findFirst({
       where: { OR: [{ id: req.params.id }, { sku: req.params.id }] },
     });
     if (!item) return res.status(404).json({ success: false, message: 'Inventory item not found.' });
     res.json({ success: true, data: item });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('inventory error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -126,18 +142,20 @@ inventoryRouter.get('/:id', async (req: Request, res: Response) => {
 
 // POST /api/v1/inventory — create (server computes closing/total/status)
 inventoryRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const parsed = parseItem(req.body);
     if (!parsed.ok) return bad(res, parsed.message);
     const d = parsed.data;
     const derived = derive(d);
-    const item = await prisma.$transaction(async (tx: any) => {
+    const item = await db.$transaction(async (tx: any) => {
       const created = await tx.inventoryItem.create({
-        data: { ...d, closingBalance: derived.closingBalance, totalValue: derived.totalValue, status: derived.status },
+        data: { tenantId, ...d, closingBalance: derived.closingBalance, totalValue: derived.totalValue, status: derived.status },
       });
       if (d.openingBalance > 0) {
         await tx.inventoryMovement.create({
-          data: { sku: d.sku, type: 'In', quantity: d.openingBalance, reason: 'Opening balance', refId: created.id, userName: req.user?.name || '' },
+          data: { tenantId, sku: d.sku, type: 'In', quantity: d.openingBalance, reason: 'Opening balance', refId: created.id, userName: req.user?.name || '' },
         });
       }
       await writeAudit(tx, req, 'INVENTORY_CREATED', d.sku, `Inventory item ${d.name} (${d.sku}) created with opening balance ${d.openingBalance}.`);
@@ -151,12 +169,14 @@ inventoryRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
 
 // PUT /api/v1/inventory/:id — update; closing delta is written as an Adjustment movement
 inventoryRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const parsed = parseItem(req.body);
     if (!parsed.ok) return bad(res, parsed.message);
     const d = parsed.data;
     const derived = derive(d);
-    const item = await prisma.$transaction(async (tx: any) => {
+    const item = await db.$transaction(async (tx: any) => {
       const existing = await tx.inventoryItem.findFirst({
         where: { OR: [{ id: req.params.id }, { sku: req.params.id }] },
       });
@@ -168,7 +188,7 @@ inventoryRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => 
       });
       if (delta !== 0) {
         await tx.inventoryMovement.create({
-          data: { sku: d.sku, type: 'Adjustment', quantity: delta, reason: `Stock adjusted by ${delta} via item update`, refId: existing.id, userName: req.user?.name || '' },
+          data: { tenantId, sku: d.sku, type: 'Adjustment', quantity: delta, reason: `Stock adjusted by ${delta} via item update`, refId: existing.id, userName: req.user?.name || '' },
         });
       }
       await writeAudit(tx, req, 'INVENTORY_UPDATED', d.sku, `Inventory item ${d.name} (${d.sku}) updated; closing balance ${derived.closingBalance}.`);
@@ -184,6 +204,8 @@ inventoryRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => 
 // In: inward += qty. Out: outward += qty (409 if stock insufficient).
 // Adjustment: signed qty applied to closing (409 if it would go negative).
 inventoryRouter.post('/:id/adjust', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const { quantity, type, reason } = req.body || {};
     const qty = Number(quantity);
@@ -200,7 +222,7 @@ inventoryRouter.post('/:id/adjust', async (req: AuthenticatedRequest, res: Respo
       (req.body as any).reason = 'Manual adjustment';
     }
     const adjReason = (typeof reason === 'string' && reason.trim()) ? reason.trim() : 'Manual adjustment';
-    const item = await prisma.$transaction(async (tx: any) => {
+    const item = await db.$transaction(async (tx: any) => {
       const existing = await tx.inventoryItem.findFirst({
         where: { OR: [{ id: req.params.id }, { sku: req.params.id }] },
       });
@@ -229,7 +251,7 @@ inventoryRouter.post('/:id/adjust', async (req: AuthenticatedRequest, res: Respo
         data: { inward, outward, closingBalance: derived.closingBalance, totalValue: derived.totalValue, status: derived.status },
       });
       await tx.inventoryMovement.create({
-        data: { sku: existing.sku, type, quantity: qty, reason: adjReason, refId: existing.id, userName: req.user?.name || '' },
+        data: { tenantId, sku: existing.sku, type, quantity: qty, reason: adjReason, refId: existing.id, userName: req.user?.name || '' },
       });
       await writeAudit(tx, req, 'INVENTORY_ADJUSTED', existing.sku, `Stock ${type} ${qty} for ${existing.name} (${existing.sku}): ${adjReason}. Closing ${derived.closingBalance}.`);
       return updated;
