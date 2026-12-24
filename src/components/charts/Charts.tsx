@@ -199,7 +199,7 @@ export const AreaTrendChart: React.FC<AreaTrendChartProps> = ({
               <text
                 x={paddingX - 8}
                 y={y + 3.5}
-                fill="#a8a29e"
+                fill="#9a7a52"
                 fontSize="10"
                 textAnchor="end"
                 fontFamily="var(--font-mono)"
@@ -272,7 +272,7 @@ export const AreaTrendChart: React.FC<AreaTrendChartProps> = ({
             key={i}
             x={getX(i)}
             y={height - 6}
-            fill="#78716c"
+            fill="#7d5f45"
             fontSize="10"
             textAnchor="middle"
             fontFamily="var(--font-sans)"
@@ -541,7 +541,7 @@ export const BarComparisonChart: React.FC<BarComparisonChartProps> = ({
               <text
                 x={paddingX - 8}
                 y={y + 3.5}
-                fill="#a8a29e"
+                fill="#9a7a52"
                 fontSize="10"
                 textAnchor="end"
                 fontFamily="var(--font-mono)"
@@ -718,7 +718,7 @@ export const BarComparisonChart: React.FC<BarComparisonChartProps> = ({
               <text
                 x={groupCenter}
                 y={height - 6}
-                fill={isHovered ? '#8a3413' : '#78716c'}
+                fill={isHovered ? '#8a3413' : '#7d5f45'}
                 fontSize="10"
                 textAnchor="middle"
                 fontFamily="var(--font-sans)"
