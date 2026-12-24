@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { AuthenticatedRequest } from '../middleware/auth';
 
 export const feedRouter = Router();
@@ -45,6 +45,7 @@ function parseFeed(body: any): { ok: false; message: string } | { ok: true; data
 async function writeAudit(tx: any, req: AuthenticatedRequest, action: string, recordId: string, description: string): Promise<void> {
   await tx.auditLogEntry.create({
     data: {
+      tenantId: req.tenant!.id,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       userName: req.user?.name || 'System',
       userRole: req.user?.role || '',
@@ -58,6 +59,9 @@ async function writeAudit(tx: any, req: AuthenticatedRequest, action: string, re
 }
 
 function handleError(res: Response, error: any) {
+  if (error?.code === 'P2025') {
+    return res.status(404).json({ success: false, message: 'Record not found.' });
+  }
   if (error?.code === 'P2002') {
     return res.status(409).json({ success: false, message: 'A feed item with this code already exists.' });
   }
@@ -69,6 +73,7 @@ function handleError(res: Response, error: any) {
 
 // GET /api/v1/feed — list
 feedRouter.get('/', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { type, search } = req.query;
     const where: any = {};
@@ -76,9 +81,12 @@ feedRouter.get('/', async (req: Request, res: Response) => {
     if (typeof search === 'string' && search.trim()) {
       where.OR = [{ feedCode: { contains: search } }, { name: { contains: search } }];
     }
-    const items = await prisma.feedItem.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100 });
+    const items = await db.feedItem.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 100 });
     res.json({ success: true, count: items.length, data: items });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('feed error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -86,13 +94,17 @@ feedRouter.get('/', async (req: Request, res: Response) => {
 
 // GET /api/v1/feed/:id — by id or feed code
 feedRouter.get('/:id', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const item = await prisma.feedItem.findFirst({
+    const item = await db.feedItem.findFirst({
       where: { OR: [{ id: req.params.id }, { feedCode: req.params.id }] },
     });
     if (!item) return res.status(404).json({ success: false, message: 'Feed item not found.' });
     res.json({ success: true, data: item });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('feed error:', error);
     res.status(500).json({ success: false, error: 'An unexpected error occurred. Please try again later.' });
   }
@@ -100,12 +112,14 @@ feedRouter.get('/:id', async (req: Request, res: Response) => {
 
 // POST /api/v1/feed — create
 feedRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const parsed = parseFeed(req.body);
     if (!parsed.ok) return res.status(400).json({ success: false, message: parsed.message });
     const d = parsed.data;
-    const item = await prisma.$transaction(async (tx: any) => {
-      const created = await tx.feedItem.create({ data: { ...d, ...derive(d) } });
+    const item = await db.$transaction(async (tx: any) => {
+      const created = await tx.feedItem.create({ data: { tenantId, ...d, ...derive(d) } });
       await writeAudit(tx, req, 'FEED_CREATED', d.feedCode, `Feed item ${d.name} (${d.feedCode}) created; closing stock ${derive(d).closingStockKg} kg.`);
       return created;
     });
@@ -117,11 +131,12 @@ feedRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
 
 // PUT /api/v1/feed/:id — update
 feedRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const parsed = parseFeed(req.body);
     if (!parsed.ok) return res.status(400).json({ success: false, message: parsed.message });
     const d = parsed.data;
-    const item = await prisma.$transaction(async (tx: any) => {
+    const item = await db.$transaction(async (tx: any) => {
       const existing = await tx.feedItem.findFirst({
         where: { OR: [{ id: req.params.id }, { feedCode: req.params.id }] },
       });
@@ -139,12 +154,13 @@ feedRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => {
 // POST /api/v1/feed/:id/purchase — { quantityKg, costPerKg }
 // Increases purchasedKg; closing stock is recomputed server-side.
 feedRouter.post('/:id/purchase', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const qty = Number((req.body || {}).quantityKg);
     const cost = Number((req.body || {}).costPerKg);
     if (!Number.isFinite(qty) || qty <= 0) return res.status(400).json({ success: false, message: 'quantityKg must be a number greater than 0.' });
     if (!Number.isFinite(cost) || cost < 0) return res.status(400).json({ success: false, message: 'costPerKg must be a number >= 0.' });
-    const item = await prisma.$transaction(async (tx: any) => {
+    const item = await db.$transaction(async (tx: any) => {
       const existing = await tx.feedItem.findFirst({
         where: { OR: [{ id: req.params.id }, { feedCode: req.params.id }] },
       });
@@ -166,10 +182,11 @@ feedRouter.post('/:id/purchase', async (req: AuthenticatedRequest, res: Response
 // POST /api/v1/feed/:id/consume — { quantityKg }
 // Increases consumedKg; 409 if it would take closing stock negative.
 feedRouter.post('/:id/consume', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const qty = Number((req.body || {}).quantityKg);
     if (!Number.isFinite(qty) || qty <= 0) return res.status(400).json({ success: false, message: 'quantityKg must be a number greater than 0.' });
-    const item = await prisma.$transaction(async (tx: any) => {
+    const item = await db.$transaction(async (tx: any) => {
       const existing = await tx.feedItem.findFirst({
         where: { OR: [{ id: req.params.id }, { feedCode: req.params.id }] },
       });
