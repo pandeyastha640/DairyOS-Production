@@ -7,6 +7,7 @@ import { authRouter } from '../server/src/routes/auth';
 import { paymentsRouter } from '../server/src/routes/payments';
 import { prisma } from '../server/src/prisma';
 import { assertIsolatedTestDatabase } from './assertIsolatedTestDatabase';
+import { resolveTenant } from '../server/src/middleware/tenant';
 import {
   authenticate,
   authorizeApiRequest,
@@ -49,6 +50,11 @@ async function main() {
       (req as express.Request & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
     },
   }));
+  // Tenant-aware (Phase 3): resolveTenant must run before any route, as
+  // in server/src/index.ts — login and the session check require
+  // req.tenant. No tenant is named here, so this resolves to the default
+  // tenant, which is where the seeded demo account lives.
+  app.use(resolveTenant);
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1', (req, res, next) => {
     if (req.method === 'POST' && req.path === '/payments/webhook') return next();
