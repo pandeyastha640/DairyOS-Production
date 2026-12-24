@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import type { AuthenticatedRequest } from '../middleware/auth';
 import { requirePermission, normalizeRole } from '../permissions';
 
@@ -7,12 +7,16 @@ export const salesRouter = Router();
 
 // GET /api/v1/sales/orders
 salesRouter.get('/orders', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const orders = await prisma.salesOrder.findMany({
+    const orders = await db.salesOrder.findMany({
       orderBy: { createdAt: 'desc' },
     });
     return res.json({ success: true, count: orders.length, data: orders });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('sales error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -44,6 +48,8 @@ const SALES_FULFILLMENT_STATUSES = [
 ] as const;
 
 salesRouter.post('/orders', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const {
       orderNumber,
@@ -108,8 +114,9 @@ salesRouter.post('/orders', async (req: Request, res: Response) => {
     // Server-computed total: any client-supplied totalAmount is ignored.
     const calculatedTotal = parsedQuantity * parsedRate;
 
-    const order = await prisma.salesOrder.create({
+    const order = await db.salesOrder.create({
       data: {
+        tenantId,
         orderNumber: assignedOrderNumber,
         date,
         customerName,
@@ -124,8 +131,9 @@ salesRouter.post('/orders', async (req: Request, res: Response) => {
     });
 
     // Write audit entry
-    await prisma.auditLogEntry.create({
+    await db.auditLogEntry.create({
       data: {
+        tenantId,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         userName: 'Sales Officer',
         userRole: 'Commercial Sales',
@@ -144,6 +152,9 @@ salesRouter.post('/orders', async (req: Request, res: Response) => {
       data: order,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('sales error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -156,8 +167,8 @@ salesRouter.post('/orders', async (req: Request, res: Response) => {
 // GST output is UNVERIFIED (gstUnverified: true) until a tax review confirms
 // the rates / place-of-supply treatment; sellerConfigured is false until the
 // seller keys are present.
-async function getSellerSettings(): Promise<Record<string, string>> {
-  const settings = await prisma.systemSetting.findMany({
+async function getSellerSettings(db: any): Promise<Record<string, string>> {
+  const settings = await db.systemSetting.findMany({
     where: { key: { in: [
       'seller.legalName', 'seller.gstin', 'seller.fssaiLicense', 'seller.address', 'seller.contact',
       'seller.stateCode', 'seller.state',
@@ -202,9 +213,10 @@ function gstRateForProduct(product: string, settings: Record<string, string>): {
 // as intra-state and a warning is returned — confirm the buyer state
 // before issuing an inter-state invoice. No GST compliance is claimed.
 salesRouter.get('/orders/:id/invoice', async (req: Request, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { id } = req.params;
-    const order = await prisma.salesOrder.findFirst({
+    const order = await db.salesOrder.findFirst({
       where: { OR: [{ id }, { orderNumber: id }] },
     });
 
@@ -212,7 +224,7 @@ salesRouter.get('/orders/:id/invoice', async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, message: 'Order not found.' });
     }
 
-    const settings = await getSellerSettings();
+    const settings = await getSellerSettings(db);
     const { hsnCode, gstRate } = gstRateForProduct(order.product, settings);
 
     const buyerState = typeof req.query.buyerState === 'string' ? req.query.buyerState.trim() : '';
@@ -333,6 +345,9 @@ salesRouter.get('/orders/:id/invoice', async (req: Request, res: Response) => {
       data: invoicePayload,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('sales error:', error);
     return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
@@ -370,6 +385,8 @@ salesRouter.patch(
   '/orders/:id/portal-numbers',
   requirePermission('sales:write'),
   async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
     try {
       const role = normalizeRole(req.user?.role || '');
       if (!PORTAL_NUMBER_ROLES.includes(role)) {
@@ -380,7 +397,7 @@ salesRouter.patch(
       }
 
       const { id } = req.params;
-      const order = await prisma.salesOrder.findFirst({
+      const order = await db.salesOrder.findFirst({
         where: { OR: [{ id }, { orderNumber: id }] },
       });
       if (!order) {
@@ -430,13 +447,14 @@ salesRouter.patch(
         (f) => (order[f] ?? null) !== updates[f],
       );
 
-      const updated = await prisma.salesOrder.update({
+      const updated = await db.salesOrder.update({
         where: { id: order.id },
         data: updates,
       });
 
-      await prisma.auditLogEntry.create({
+      await db.auditLogEntry.create({
         data: {
+          tenantId,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           userName: req.user?.name || 'Finance',
           userRole: req.user?.role || role,
@@ -466,6 +484,9 @@ salesRouter.patch(
         },
       });
     } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
       console.error('sales error:', error);
       return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
     }
@@ -479,11 +500,13 @@ salesRouter.patch(
 // take stock negative the dispatch is refused with 409 'insufficient stock'.
 // Products with no matching inventory record dispatch without a stock change.
 salesRouter.patch('/orders/:id/dispatch', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const { id } = req.params;
     const { vehicleNumber = '', driverName = '' } = req.body;
 
-    const order = await prisma.salesOrder.findFirst({
+    const order = await db.salesOrder.findFirst({
       where: { OR: [{ id }, { orderNumber: id }] },
     });
 
@@ -491,7 +514,7 @@ salesRouter.patch('/orders/:id/dispatch', async (req: AuthenticatedRequest, res:
       return res.status(404).json({ success: false, message: 'Order not found.' });
     }
 
-    const result = await prisma.$transaction(async (tx: any) => {
+    const result = await db.$transaction(async (tx: any) => {
       // Match inventory by product name (case-insensitive).
       const items = await tx.inventoryItem.findMany();
       const matched = items.find((item: any) => item.name.trim().toLowerCase() === order.product.trim().toLowerCase())
@@ -517,6 +540,7 @@ salesRouter.patch('/orders/:id/dispatch', async (req: AuthenticatedRequest, res:
         });
         await tx.inventoryMovement.create({
           data: {
+            tenantId,
             sku: matched.sku,
             type: 'Out',
             quantity: order.quantityUnits,
@@ -535,6 +559,7 @@ salesRouter.patch('/orders/:id/dispatch', async (req: AuthenticatedRequest, res:
 
       await tx.auditLogEntry.create({
         data: {
+          tenantId,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           userName: driverName || 'Logistics Driver',
           userRole: 'Logistics Driver',
@@ -556,6 +581,9 @@ salesRouter.patch('/orders/:id/dispatch', async (req: AuthenticatedRequest, res:
       data: result.dispatched,
     });
   } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Record not found.' });
+    }
     console.error('sales error:', error);
     if (error?.statusCode === 409 || error?.message === 'insufficient stock') {
       return res.status(409).json({ success: false, message: 'insufficient stock' });
