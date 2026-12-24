@@ -106,7 +106,7 @@ export const FarmerRegistrationPage: React.FC<FarmerRegistrationPageProps> = ({ 
 
         {submitted ? (
           <div role="status" className="space-y-4 text-center py-4">
-            <CheckCircle2 className="w-12 h-12 text-emerald-700 mx-auto" />
+            <CheckCircle2 className="w-12 h-12 text-forest-700 mx-auto" />
             <h2 className="text-base font-bold text-forest-950 font-sans">Registration received</h2>
             <p className="text-sm text-stone-600 font-sans leading-relaxed">
               Thank you, {name.trim()}. Your registration is pending review by an administrator.
@@ -216,7 +216,7 @@ export const FarmerRegistrationPage: React.FC<FarmerRegistrationPageProps> = ({ 
                       type="checkbox"
                       checked={consent}
                       onChange={(e) => setConsent(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 accent-emerald-800"
+                      className="mt-0.5 h-4 w-4 accent-forest-800"
                     />
                     <span>I have read the statement above and I consent.</span>
                   </label>
