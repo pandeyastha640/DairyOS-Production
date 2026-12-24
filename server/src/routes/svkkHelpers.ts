@@ -76,7 +76,10 @@ export function handleRouteError(res: Response, error: any, fallbackMessage: str
   if (error?.code === 'P2025') {
     return res.status(404).json({ success: false, message: 'Record not found.' });
   }
-  return res.status(500).json({ success: false, message: error?.message || fallbackMessage });
+  // Never leak internals: the client gets the generic fallback only; the
+  // real error goes to the server log.
+  console.error('Route error:', error);
+  return res.status(500).json({ success: false, message: fallbackMessage });
 }
 
 export { prisma };
