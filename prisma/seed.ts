@@ -1,5 +1,11 @@
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
+import { tenantDb } from '../server/src/tenant';
+import { prisma as serverPrisma } from '../server/src/prisma';
+import {
+  DEFAULT_PRICING_VERSION_ROW,
+  DEFAULT_SYSTEM_SETTINGS,
+} from '../server/src/pricing';
 import {
   INITIAL_CATTLE,
   INITIAL_FARMERS,
@@ -15,16 +21,194 @@ import {
 
 const prisma = new PrismaClient();
 
+// TENANCY (Phase 2b): the seed is tenant-aware. Every seeded row is
+// written through the tenant-scoped client for ONE tenant, so it can
+// only ever land in that tenant — demo users (@dairyos.enterprise) and
+// the SAMPLE seller placeholders are seeded ONLY into the tenant being
+// seeded, never anywhere else. Nothing is ever deleted here: every
+// write is an upsert (or create-if-missing), so re-seeding never wipes
+// existing rows in any tenant.
+//
+// Usage:
+//   npm run seed [-- --tenant <slug>] [--legal-name "Legal Name"]
+//   --tenant <slug>   Seed into this tenant (created if missing).
+//                     REQUIRED once the database holds more than the
+//                     fresh default tenant, or the default tenant
+//                     already has data. Without it, the seed refuses on
+//                     a populated database, and seeds into the default
+//                     tenant only when the database is fresh (only the
+//                     default tenant exists and it holds no rows yet).
+//   --legal-name      Legal name for a tenant created by this run
+//                     (default: the slug).
+//   --help            Print this usage text.
+
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
+
+const USAGE = `
+Tenant-aware demo seed for DairyOS ERP.
+
+Usage:
+  npm run seed [-- --tenant <slug>] [--legal-name "Legal Name"]
+
+  --tenant <slug>   Seed into this tenant (created if missing). Required
+                    once the database holds more than the fresh default
+                    tenant, or the default tenant already has data;
+                    without it the seed refuses on a populated database,
+                    and seeds into the default tenant only when the
+                    database is fresh (only the default tenant exists
+                    and it holds no rows yet).
+  --legal-name      Legal name for a tenant created by this run
+                    (default: the slug).
+  --help            Print this usage text.
+
+All seeded rows land in that one tenant only. Demo users
+(@dairyos.enterprise) and SAMPLE seller placeholders are seeded only
+into the tenant being seeded. Nothing is deleted; re-seeding is safe.
+`.trim();
+
+function parseArgs(argv: string[]): { tenantSlug?: string; legalName?: string } {
+  const out: { tenantSlug?: string; legalName?: string } = {};
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--help' || arg === '-h') {
+      console.log(USAGE);
+      process.exit(0);
+    }
+    if (arg === '--tenant') {
+      const value = argv[i + 1];
+      if (!value || value.startsWith('--')) throw new Error('--tenant needs a slug value.');
+      out.tenantSlug = value.trim().toLowerCase();
+      i++;
+      continue;
+    }
+    if (arg === '--legal-name') {
+      const value = argv[i + 1];
+      if (!value || value.startsWith('--')) throw new Error('--legal-name needs a value.');
+      out.legalName = value.trim();
+      i++;
+      continue;
+    }
+    throw new Error(`Unknown argument: ${arg}. See --help.`);
+  }
+  return out;
+}
+
+
+/**
+ * Tenant-scoped upsert by a field that is no longer unique on its own
+ * (farmerCode, sku, ... are unique only together with tenantId). The
+ * typed Prisma client rejects such a `where` in `upsert`, and the scoped
+ * wrapper's own upsert does exactly this internally (scoped findFirst,
+ * then update or create) — so do it explicitly: find the row in this
+ * tenant, update it by id, or create it. `delegate` is a scoped model
+ * delegate, so the find/update/create can never touch another tenant.
+ */
+async function upsertScoped(
+  delegate: {
+    findFirst: (args: any) => Promise<any>;
+    update: (args: any) => Promise<any>;
+    create: (args: any) => Promise<any>;
+  },
+  where: Record<string, unknown>,
+  update: Record<string, unknown>,
+  create: Record<string, unknown>,
+): Promise<any> {
+  const existing = await delegate.findFirst({ where });
+  if (existing) return delegate.update({ where: { id: existing.id }, data: update });
+  return delegate.create({ data: create });
+}
+
 async function main() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('The demo seed is disabled in production. Provision production users through an approved administrative process.');
   }
 
-  console.log('🌱 Starting database seed...');
+  const { tenantSlug: requestedSlug, legalName: requestedLegalName } = parseArgs(process.argv.slice(2));
+
+  // Resolve the target tenant. The Tenant registry is shared, so this
+  // read uses the local client; all seeded rows below use the scoped
+  // client for the resolved tenant id.
+  let tenantCount: number;
+  let tenants: Array<{ id: string; slug: string }>;
+  try {
+    tenants = await prisma.tenant.findMany({ select: { id: true, slug: true } });
+    tenantCount = tenants.length;
+  } catch (err: any) {
+    if (err?.code === 'P2021' || /does not exist in the current database/i.test(err?.message || '')) {
+      throw new Error('The database has no Tenant table yet — run `npx prisma migrate deploy` against this DATABASE_URL first, then retry.');
+    }
+    throw err;
+  }
+
+  let slug: string;
+  if (requestedSlug) {
+    if (!SLUG_RE.test(requestedSlug)) {
+      throw new Error(`--tenant slug "${requestedSlug}" is invalid: 2–63 lowercase letters, digits or hyphens, starting with a letter or digit.`);
+    }
+    slug = requestedSlug;
+  } else if (tenantCount > 0) {
+    // Unflagged seed is only safe on a FRESH database: migration 0006
+    // always inserts the default tenant, so "tenants exist" alone does
+    // not mean "populated". Refuse when there is any non-default tenant,
+    // or when the default tenant already holds rows (seeding demo data
+    // over live data must be an explicit --tenant decision).
+    const nonDefault = tenants.filter((t) => t.slug !== 'default');
+    if (nonDefault.length > 0) {
+      throw new Error(
+        'Refusing to seed without --tenant: tenants other than the default already exist in this database. ' +
+          'Pass --tenant <slug> to seed into a specific tenant.',
+      );
+    }
+    const defaultTenant = tenants.find((t) => t.slug === 'default');
+    if (defaultTenant) {
+      const existingRows =
+        (await prisma.user.count({ where: { tenantId: defaultTenant.id } })) +
+        (await prisma.farmer.count({ where: { tenantId: defaultTenant.id } }));
+      if (existingRows > 0) {
+        throw new Error(
+          'Refusing to seed without --tenant: the default tenant already has data in this database. ' +
+            'Pass --tenant <slug> to seed into a specific tenant.',
+        );
+      }
+    }
+    slug = 'default';
+  } else {
+    slug = 'default';
+  }
+
+  let tenant = await prisma.tenant.findUnique({ where: { slug } });
+  const tenantExisted = Boolean(tenant);
+  if (!tenant) {
+    const legalName = requestedLegalName || slug;
+    if (legalName.length > 200) throw new Error('--legal-name must be at most 200 characters.');
+    tenant = await prisma.tenant.create({
+      data: { slug, legalName, status: 'Active' },
+    });
+    console.log(`Created tenant '${slug}' (${legalName}).`);
+  }
+  // Phase 3 safety: a --tenant seed into a tenant that already has
+  // Farmer rows would layer demo farmers over live data. Refuse — the
+  // operator must seed a fresh/empty tenant, or wipe the tenant first.
+  // (A just-created tenant has no farmers, so it always passes.)
+  if (requestedSlug && tenantExisted) {
+    const existingFarmers = await prisma.farmer.count({ where: { tenantId: tenant.id } });
+    if (existingFarmers > 0) {
+      throw new Error(
+        `Refusing to seed --tenant '${slug}': it already has ${existingFarmers} farmer(s). ` +
+          'Seeding demo data over a live tenant is not allowed — seed a fresh/empty tenant instead.',
+      );
+    }
+  }
+  const tenantId = tenant.id;
+  console.log(`🌱 Starting database seed into tenant '${slug}' (${tenantId})...`);
+
+  // Scoped client: every write below is automatically stamped with this
+  // tenant and can never touch another tenant's rows.
+  const db = tenantDb(tenantId);
 
   // 1. Seed Farmers — dedupe by phone: keep the FIRST farmer per
   // contactNumber, skip later duplicates with a warning (contactNumber is
-  // @unique; never silently create a duplicate).
+  // @unique per tenant; never silently create a duplicate).
   console.log(`Seeding ${INITIAL_FARMERS.length} farmers...`);
   const seenPhones = new Set<string>();
   for (const f of INITIAL_FARMERS) {
@@ -34,9 +218,10 @@ async function main() {
       continue;
     }
     if (phone) seenPhones.add(phone);
-    await prisma.farmer.upsert({
-      where: { farmerCode: f.id },
-      update: {
+    await upsertScoped(
+      db.farmer,
+      { farmerCode: f.id },
+      {
         name: f.name,
         village: f.village,
         contactNumber: f.contactNumber,
@@ -44,7 +229,8 @@ async function main() {
         bankAccount: f.bankAccount,
         status: f.status,
       },
-      create: {
+      {
+        tenantId,
         farmerCode: f.id,
         name: f.name,
         village: f.village,
@@ -54,15 +240,16 @@ async function main() {
         ifscCode: 'BARB0ANANDX',
         status: f.status,
       },
-    });
+    );
   }
 
   // 2. Seed Cattle
   console.log(`Seeding ${INITIAL_CATTLE.length} cattle...`);
   for (const c of INITIAL_CATTLE) {
-    await prisma.cattle.upsert({
-      where: { tagNumber: c.tagNumber },
-      update: {
+    await upsertScoped(
+      db.cattle,
+      { tagNumber: c.tagNumber },
+      {
         breed: c.breed,
         ageYears: c.ageYears,
         lactation: c.lactation,
@@ -74,7 +261,8 @@ async function main() {
         shedLocation: c.shedLocation,
         dailyFeedKg: c.dailyFeedKg,
       },
-      create: {
+      {
+        tenantId,
         tagNumber: c.tagNumber,
         breed: c.breed,
         ageYears: c.ageYears,
@@ -87,15 +275,16 @@ async function main() {
         shedLocation: c.shedLocation,
         dailyFeedKg: c.dailyFeedKg,
       },
-    });
+    );
   }
 
   // 3. Seed Feed Items
   console.log(`Seeding ${INITIAL_FEEDS.length} feed inventory items...`);
   for (const fd of INITIAL_FEEDS) {
-    await prisma.feedItem.upsert({
-      where: { feedCode: fd.id },
-      update: {
+    await upsertScoped(
+      db.feedItem,
+      { feedCode: fd.id },
+      {
         name: fd.name,
         type: fd.type,
         openingStockKg: fd.openingStockKg,
@@ -105,7 +294,8 @@ async function main() {
         reorderLevelKg: fd.reorderLevelKg,
         supplier: fd.supplier,
       },
-      create: {
+      {
+        tenantId,
         feedCode: fd.id,
         name: fd.name,
         type: fd.type,
@@ -118,15 +308,16 @@ async function main() {
         reorderLevelKg: fd.reorderLevelKg,
         supplier: fd.supplier,
       },
-    });
+    );
   }
 
   // 4. Seed Chilling Tanks
   console.log(`Seeding ${INITIAL_CHILLING_TANKS.length} chilling tanks...`);
   for (const t of INITIAL_CHILLING_TANKS) {
-    await prisma.chillingTank.upsert({
-      where: { tankCode: t.id },
-      update: {
+    await upsertScoped(
+      db.chillingTank,
+      { tankCode: t.id },
+      {
         name: t.name,
         capacityLitres: t.capacityLitres,
         currentVolumeLitres: t.currentVolumeLitres,
@@ -135,7 +326,8 @@ async function main() {
         lastCleaned: t.lastCleaned,
         sensorHealth: t.sensorHealth,
       },
-      create: {
+      {
+        tenantId,
         tankCode: t.id,
         name: t.name,
         capacityLitres: t.capacityLitres,
@@ -145,15 +337,16 @@ async function main() {
         lastCleaned: t.lastCleaned,
         sensorHealth: t.sensorHealth,
       },
-    });
+    );
   }
 
   // 5. Seed Products
   console.log(`Seeding ${INITIAL_PRODUCTS.length} products...`);
   for (const p of INITIAL_PRODUCTS) {
-    await prisma.productMaster.upsert({
-      where: { sku: p.sku },
-      update: {
+    await upsertScoped(
+      db.productMaster,
+      { sku: p.sku },
+      {
         name: p.name,
         category: p.category,
         packSize: p.packSize,
@@ -162,7 +355,8 @@ async function main() {
         productionCost: p.productionCost,
         currentStockUnits: p.currentStockUnits,
       },
-      create: {
+      {
+        tenantId,
         sku: p.sku,
         name: p.name,
         category: p.category,
@@ -173,15 +367,16 @@ async function main() {
         currentStockUnits: p.currentStockUnits,
         expiryDays: p.expiryDays,
       },
-    });
+    );
   }
 
   // 6. Seed Packaging
   console.log(`Seeding ${INITIAL_PACKAGING.length} packaging items...`);
   for (const pkg of INITIAL_PACKAGING) {
-    await prisma.packagingItem.upsert({
-      where: { itemCode: pkg.id },
-      update: {
+    await upsertScoped(
+      db.packagingItem,
+      { itemCode: pkg.id },
+      {
         name: pkg.name,
         materialType: pkg.materialType,
         size: pkg.size,
@@ -192,7 +387,8 @@ async function main() {
         daysRemaining: pkg.daysRemaining,
         status: pkg.status,
       },
-      create: {
+      {
+        tenantId,
         itemCode: pkg.id,
         name: pkg.name,
         materialType: pkg.materialType,
@@ -207,15 +403,16 @@ async function main() {
         daysRemaining: pkg.daysRemaining,
         status: pkg.status,
       },
-    });
+    );
   }
 
   // 7. Seed Routes
   console.log(`Seeding ${INITIAL_ROUTES.length} routes...`);
   for (const r of INITIAL_ROUTES) {
-    await prisma.distributionRoute.upsert({
-      where: { routeCode: r.routeCode },
-      update: {
+    await upsertScoped(
+      db.distributionRoute,
+      { routeCode: r.routeCode },
+      {
         routeName: r.routeName,
         vehicleNumber: r.vehicleNumber,
         driverName: r.driverName,
@@ -229,7 +426,8 @@ async function main() {
         status: r.status,
         stopsCount: r.stopsCount,
       },
-      create: {
+      {
+        tenantId,
         routeCode: r.routeCode,
         routeName: r.routeName,
         vehicleNumber: r.vehicleNumber,
@@ -244,15 +442,16 @@ async function main() {
         status: r.status,
         stopsCount: r.stopsCount,
       },
-    });
+    );
   }
 
   // 8. Seed Sample Collections
   console.log(`Seeding initial collections...`);
   for (const c of INITIAL_COLLECTIONS.slice(0, 10)) {
-    await prisma.milkCollectionRecord.upsert({
-      where: { collectionCode: c.collectionCode },
-      update: {
+    await upsertScoped(
+      db.milkCollectionRecord,
+      { collectionCode: c.collectionCode },
+      {
         quantityLitres: c.quantityLitres,
         fat: c.fat,
         snf: c.snf,
@@ -260,7 +459,8 @@ async function main() {
         period: (c.date || '').slice(0, 7),
         pricingVersion: 1,
       },
-      create: {
+      {
+        tenantId,
         collectionCode: c.collectionCode,
         farmerId: c.farmerId,
         farmerName: c.farmerName,
@@ -280,7 +480,7 @@ async function main() {
         pricingVersion: 1,
         testedBy: c.testedBy,
       },
-    });
+    );
   }
 
   // 9. Seed Sales Orders
@@ -316,9 +516,10 @@ async function main() {
   ];
 
   for (const so of allOrdersToSeed) {
-    await prisma.salesOrder.upsert({
-      where: { orderNumber: so.orderNumber },
-      update: {
+    await upsertScoped(
+      db.salesOrder,
+      { orderNumber: so.orderNumber },
+      {
         date: so.date,
         customerName: so.customerName,
         channel: so.channel,
@@ -329,7 +530,8 @@ async function main() {
         paymentStatus: so.paymentStatus,
         fulfillmentStatus: so.fulfillmentStatus,
       },
-      create: {
+      {
+        tenantId,
         orderNumber: so.orderNumber,
         date: so.date,
         customerName: so.customerName,
@@ -341,15 +543,16 @@ async function main() {
         paymentStatus: so.paymentStatus,
         fulfillmentStatus: so.fulfillmentStatus,
       },
-    });
+    );
   }
 
   // 10. Seed Payment Transactions
   console.log(`Seeding ${INITIAL_PAYMENTS.length} payment transactions...`);
   for (const pay of INITIAL_PAYMENTS) {
-    await prisma.paymentTransaction.upsert({
-      where: { transactionRef: pay.transactionRef },
-      update: {
+    await upsertScoped(
+      db.paymentTransaction,
+      { transactionRef: pay.transactionRef },
+      {
         recipientName: pay.recipientName,
         partyType: pay.partyType,
         milkLitres: pay.milkLitres || null,
@@ -359,7 +562,8 @@ async function main() {
         status: pay.status,
         notes: pay.notes || '',
       },
-      create: {
+      {
+        tenantId,
         transactionRef: pay.transactionRef,
         recipientName: pay.recipientName,
         partyType: pay.partyType,
@@ -370,10 +574,12 @@ async function main() {
         status: pay.status,
         notes: pay.notes || '',
       },
-    });
+    );
   }
 
-  // 11. Seed Enterprise Users
+  // 11. Seed Enterprise Users — DEMO accounts, into THIS tenant only.
+  // They are the demo logins (password ABCD123 via SEED_DEMO_PASSWORD);
+  // never seed them anywhere except the tenant named on the command line.
   const demoUsers = [
     { email: 'operations.manager@dairyos.enterprise', name: 'Dhaval Shah', role: 'Operations Manager' },
     { email: 'ceo@dairyos.enterprise', name: 'Vikramaditya Singhania', role: 'CEO' },
@@ -389,94 +595,74 @@ async function main() {
   } else {
     const bcrypt = await import('bcryptjs');
     const demoPasswordHash = await bcrypt.default.hash(demoPassword, 10);
-    console.log(`Seeding ${demoUsers.length} local demo accounts...`);
+    console.log(`Seeding ${demoUsers.length} local demo accounts into tenant '${slug}'...`);
     for (const u of demoUsers) {
-      await prisma.user.upsert({
-        where: { email: u.email },
-        update: {
+      await upsertScoped(
+        db.user,
+        { email: u.email },
+        {
           name: u.name,
           role: u.role,
           passwordHash: demoPasswordHash,
         },
-        create: {
+        {
+          tenantId,
           email: u.email,
           name: u.name,
           role: u.role,
           passwordHash: demoPasswordHash,
         },
-      });
+      );
     }
   }
 
-  // 12. Seed PricingVersion 1 (R1 versioned pricing) + SystemSetting defaults.
-  // Seller values below are SAMPLE / UNVERIFIED placeholders — replace with
-  // the real registered seller details before any live invoice is issued.
-  console.log('Seeding PricingVersion 1 and SystemSetting defaults...');
-  await prisma.pricingVersion.upsert({
-    where: { version: 1 },
-    update: {},
-    create: {
-      version: 1,
-      baseRate: 34.5, fatBase: 4.0, fatCoeff: 4.5,
-      snfBase: 8.5, snfCoeff: 2.5,
-      failFat: 3.2, failSnf: 7.8, failTempC: 24,
-      warnTempC: 20, warnFat: 3.8,
-      createdBy: 'seed',
-    },
-  });
-  const settingDefaults: Array<[string, string]> = [
-    // pricing.* — override the PricingVersion 1 defaults above.
-    ['pricing.baseRate', '34.5'],
-    ['pricing.fatBase', '4.0'],
-    ['pricing.fatCoeff', '4.5'],
-    ['pricing.snfBase', '8.5'],
-    ['pricing.snfCoeff', '2.5'],
-    ['pricing.failFat', '3.2'],
-    ['pricing.failSnf', '7.8'],
-    ['pricing.failTempC', '24'],
-    ['pricing.warnTempC', '20'],
-    ['pricing.warnFat', '3.8'],
-    // chilling.* — baselines for the reconciliation endpoint (no hard-coded litres in code).
-    ['chilling.openingBaselineLitres', '9000'],
-    ['chilling.cipLossLitres', '14.5'],
-    ['chilling.herdFallbackLitresPerDay', '550'],
-    // seller.* — SAMPLE / UNVERIFIED placeholders, not real business details.
-    ['seller.legalName', 'SAMPLE — UNVERIFIED SELLER NAME'],
-    ['seller.gstin', 'SAMPLE — UNVERIFIED GSTIN'],
-    ['seller.fssaiLicense', 'SAMPLE — UNVERIFIED FSSAI LICENCE'],
-    ['seller.address', 'SAMPLE — UNVERIFIED ADDRESS'],
-    ['seller.contact', 'SAMPLE — UNVERIFIED CONTACT'],
-    // gst.rate.* — verify against the current GST schedule before invoicing.
-    ['gst.rate.ghee', '0.12'],
-    ['gst.rate.milk', '0.05'],
-    ['gst.rate.paneer', '0.05'],
-    ['gst.rate.default', '0.05'],
-  ];
-  for (const [key, value] of settingDefaults) {
-    await prisma.systemSetting.upsert({ where: { key }, update: {}, create: { key, value } });
+  // 12. Seed PricingVersion 1 + SystemSetting defaults for this tenant.
+  // The rows come from server/src/pricing.ts — the same defaults tenant
+  // onboarding writes — so a seeded tenant and an onboarded tenant start
+  // identical. Seller values are SAMPLE / UNVERIFIED placeholders —
+  // replace with the real registered seller details before any live
+  // invoice is issued. These rows are create-if-missing only: an
+  // existing row is left untouched, so re-seeding never overwrites a
+  // tenant's live pricing or seller details.
+  console.log(`Seeding PricingVersion 1 and SystemSetting defaults into tenant '${slug}'...`);
+  const existingPricing = await db.pricingVersion.findFirst({ where: { version: 1 } });
+  if (!existingPricing) {
+    await db.pricingVersion.create({
+      data: { ...DEFAULT_PRICING_VERSION_ROW, tenantId, createdBy: 'seed' },
+    });
+  }
+  for (const [key, value] of DEFAULT_SYSTEM_SETTINGS) {
+    const existing = await db.systemSetting.findFirst({ where: { key } });
+    if (!existing) {
+      await db.systemSetting.create({ data: { tenantId, key, value } });
+    }
   }
 
-  // 13. Minimal SVKK samples — one SoilInput + one ShgGroup, guarded by
-  // upsert so re-seeding never duplicates them.
+  // 13. Minimal SVKK samples — one SoilInput + one ShgGroup, created only
+  // if missing, so re-seeding never duplicates them.
   console.log('Seeding one SoilInput + one ShgGroup sample...');
-  await prisma.soilInput.upsert({
-    where: { code: 'SOIL-VERMI-001' },
-    update: {},
-    create: {
-      code: 'SOIL-VERMI-001', kind: 'Vermicompost', name: 'Premium Vermicompost',
-      stockKg: 0, unitCostPerKg: 7.5, source: 'Sample — SVKK Sikhar unit', batchNo: 'SAMPLE-BATCH-001',
-    },
-  });
-  await prisma.shgGroup.upsert({
-    where: { code: 'SHG-SAMPLE-001' },
-    update: {},
-    create: {
-      code: 'SHG-SAMPLE-001', name: 'Sample SHG Group', village: 'Sikhar, Mirzapur',
-      leaderName: 'Sample Leader', memberCount: 0,
-    },
-  });
+  const existingSoil = await db.soilInput.findFirst({ where: { code: 'SOIL-VERMI-001' } });
+  if (!existingSoil) {
+    await db.soilInput.create({
+      data: {
+        tenantId,
+        code: 'SOIL-VERMI-001', kind: 'Vermicompost', name: 'Premium Vermicompost',
+        stockKg: 0, unitCostPerKg: 7.5, source: 'Sample — SVKK Sikhar unit', batchNo: 'SAMPLE-BATCH-001',
+      },
+    });
+  }
+  const existingShg = await db.shgGroup.findFirst({ where: { code: 'SHG-SAMPLE-001' } });
+  if (!existingShg) {
+    await db.shgGroup.create({
+      data: {
+        tenantId,
+        code: 'SHG-SAMPLE-001', name: 'Sample SHG Group', village: 'Sikhar, Mirzapur',
+        leaderName: 'Sample Leader', memberCount: 0,
+      },
+    });
+  }
 
-  console.log('✅ Database seeded successfully!');
+  console.log(`✅ Database seeded successfully into tenant '${slug}'!`);
 }
 
 main()
@@ -486,4 +672,5 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
+    await serverPrisma.$disconnect();
   });
