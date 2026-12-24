@@ -98,7 +98,8 @@ paymentsRouter.get('/', async (req: Request, res: Response) => {
     });
     return res.json({ success: true, count: payments.length, data: payments });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('payments error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -172,6 +173,7 @@ paymentsRouter.post('/', async (req: Request, res: Response) => {
       data: payment,
     });
   } catch (error: any) {
+    console.error('payments error:', error);
     if (error?.code === 'P2002') {
       return res.status(409).json({ success: false, message: 'This payment reference already exists.' });
     }
@@ -262,7 +264,8 @@ paymentsRouter.get('/pending-summary', async (req: Request, res: Response) => {
       },
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('payments error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -367,7 +370,8 @@ paymentsRouter.post('/disburse-all-pending', async (req: Request, res: Response)
       simulations,
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('payments error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -465,8 +469,10 @@ paymentsRouter.post('/:id/settle', requirePermission('payments:settle'), async (
     }
 
     let providerResult: { providerRef: string; utr: string; status: string };
+    let providerName = '';
     try {
       const providerClient = getPaymentProvider();
+      providerName = providerClient.name;
       providerResult = await providerClient.settle(
         payment.transactionRef,
         settleAmount,
@@ -479,9 +485,21 @@ paymentsRouter.post('/:id/settle', requirePermission('payments:settle'), async (
       });
     }
 
-    const finalProvider = typeof provider === 'string' && provider.trim() ? provider.trim() : getPaymentProviderName();
-    const finalProviderRef = typeof providerRef === 'string' && providerRef.trim() ? providerRef.trim() : providerResult.providerRef;
-    const finalUtr = typeof utr === 'string' && utr.trim() ? utr.trim() : providerResult.utr;
+    // SECURITY: with a live (non-stub) provider the provider's own result
+    // is authoritative. Client-supplied `provider`, `providerRef` and `utr`
+    // are IGNORED so a caller cannot forge settlement references or make a
+    // payout look like it came from another provider. The stub keeps the
+    // old behaviour (a client-supplied label is allowed) for local dev only.
+    const isLiveProvider = providerName !== 'stub';
+    const finalProvider = isLiveProvider
+      ? providerName
+      : (typeof provider === 'string' && provider.trim() ? provider.trim() : getPaymentProviderName());
+    const finalProviderRef = isLiveProvider
+      ? providerResult.providerRef
+      : (typeof providerRef === 'string' && providerRef.trim() ? providerRef.trim() : providerResult.providerRef);
+    const finalUtr = isLiveProvider
+      ? providerResult.utr
+      : (typeof utr === 'string' && utr.trim() ? utr.trim() : providerResult.utr);
 
     // --- Async provider result: payout accepted, not settled yet. ---
     // Record Processing, create NO allocations (pending is unchanged —
@@ -611,10 +629,11 @@ paymentsRouter.post('/:id/settle', requirePermission('payments:settle'), async (
       allocations: result.allocations,
     });
   } catch (error: any) {
+    console.error('payments error:', error);
     if (error?.code === 'P2002') {
       return res.status(409).json({ success: false, message: 'This payment already has a settlement.' });
     }
-    return res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -824,7 +843,8 @@ paymentsRouter.post('/webhook', async (req: Request, res: Response) => {
       failed: Boolean(failedPayment),
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('payments error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
 
@@ -837,6 +857,7 @@ paymentsRouter.get('/webhook-logs', async (req: Request, res: Response) => {
     });
     return res.json({ success: true, data: logs });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('payments error:', error);
+    return res.status(500).json({ success: false, message: 'An unexpected error occurred. Please try again later.' });
   }
 });
