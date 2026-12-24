@@ -47,7 +47,7 @@ export const OfflineStatusBar: React.FC = () => {
       className={`w-full border-b text-xs ${
         isOffline || hasPending
           ? 'bg-amber-50 border-amber-200 text-amber-900'
-          : 'bg-emerald-50/60 border-emerald-100 text-emerald-900'
+          : 'bg-cream-100/60 border-gold-100 text-forest-900'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-3 flex-wrap">
@@ -59,7 +59,7 @@ export const OfflineStatusBar: React.FC = () => {
             </span>
           ) : (
             <span className="flex items-center gap-1.5 font-bold">
-              <Wifi className="w-3.5 h-3.5 text-emerald-700" />
+              <Wifi className="w-3.5 h-3.5 text-forest-700" />
               <span>Online</span>
             </span>
           )}
