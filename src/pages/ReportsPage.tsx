@@ -210,8 +210,8 @@ export const ReportsPage: React.FC = () => {
       </div>
 
       {exportNotice && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2.5 shadow-xs animate-in fade-in duration-200">
-          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+        <div className="p-4 bg-cream-100 border border-gold-200 text-forest-800 rounded-xl text-xs font-semibold flex items-center gap-2.5 shadow-xs animate-in fade-in duration-200">
+          <CheckCircle2 className="w-4 h-4 text-forest-700 shrink-0" />
           <span>{exportNotice}</span>
         </div>
       )}
@@ -271,7 +271,7 @@ export const ReportsPage: React.FC = () => {
                   onClick={() => handleExport('Excel')}
                   className="px-3.5 py-2 bg-white hover:bg-cream-50 border border-[#ede8df] hover:border-forest-200 text-stone-800 text-xs font-semibold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-forest-700" />
                   <span>{IS_STATIC_DEMO_MODE ? 'Download Sample Excel' : 'Excel Export'}</span>
                 </button>
               </div>
@@ -281,7 +281,7 @@ export const ReportsPage: React.FC = () => {
             <div className="mt-5 space-y-3 font-mono text-xs">
               <div className="flex items-center justify-between text-xs font-bold text-forest-950 font-sans">
                 <span>{IS_STATIC_DEMO_MODE ? 'Sample Data Preview' : 'Live Data Preview'} ({dateRange})</span>
-                <span className="text-emerald-800 text-xs font-mono font-medium bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                <span className="text-forest-800 text-xs font-mono font-medium bg-cream-100 border border-gold-200 px-2 py-0.5 rounded-md">
                   {IS_STATIC_DEMO_MODE ? 'Local sample records' : 'Reconciled with ERP Database'}
                 </span>
               </div>
@@ -305,12 +305,12 @@ export const ReportsPage: React.FC = () => {
                       <tr>
                         <td className="px-3.5 py-2.5 font-sans text-forest-900 font-semibold">+ Own Cattle Herd Production</td>
                         <td className="px-3.5 py-2.5 text-forest-900 font-bold">+{reconciliation.ownProductionLitres.toLocaleString()} L</td>
-                        <td className="px-3.5 py-2.5 text-emerald-700">Direct Parlour</td>
+                        <td className="px-3.5 py-2.5 text-forest-700">Direct Parlour</td>
                       </tr>
                       <tr>
                         <td className="px-3.5 py-2.5 font-sans text-forest-900 font-semibold">+ Farmer Milk Procurement</td>
                         <td className="px-3.5 py-2.5 text-forest-900 font-bold">+{reconciliation.farmerProcurementLitres.toLocaleString()} L</td>
-                        <td className="px-3.5 py-2.5 text-emerald-700">Inward Verified</td>
+                        <td className="px-3.5 py-2.5 text-forest-700">Inward Verified</td>
                       </tr>
                       <tr>
                         <td className="px-3.5 py-2.5 font-sans text-rose-700 font-semibold">- Quality Rejections</td>
@@ -329,8 +329,8 @@ export const ReportsPage: React.FC = () => {
                       </tr>
                       <tr className="bg-sage-50/70 font-bold border-t-2 border-forest-800">
                         <td className="px-3.5 py-3 font-sans text-forest-950 font-bold">= Closing / Available Milk</td>
-                        <td className="px-3.5 py-3 text-emerald-800 text-sm font-extrabold">{reconciliation.closingStockLitres.toLocaleString()} L</td>
-                        <td className="px-3.5 py-3 text-emerald-800">Balanced (0% diff)</td>
+                        <td className="px-3.5 py-3 text-forest-800 text-sm font-extrabold">{reconciliation.closingStockLitres.toLocaleString()} L</td>
+                        <td className="px-3.5 py-3 text-forest-800">Balanced (0% diff)</td>
                       </tr>
                     </tbody>
                   </table>
@@ -378,7 +378,7 @@ export const ReportsPage: React.FC = () => {
                   </div>
                   <div className="flex justify-between border-b border-[#ede8df] pb-2 text-xs">
                     <span className="text-stone-500 font-sans">Reconciliation Checksum:</span>
-                    <span className="text-emerald-800 font-bold font-mono">VERIFIED (Zero Variance)</span>
+                    <span className="text-forest-800 font-bold font-mono">VERIFIED (Zero Variance)</span>
                   </div>
                   <div className="flex justify-between border-b border-[#ede8df] pb-2 text-xs">
                     <span className="text-stone-500 font-sans">Unit Profitability Metric:</span>
