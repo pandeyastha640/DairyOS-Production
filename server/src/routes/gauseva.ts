@@ -1,5 +1,5 @@
 import { Router, Response } from 'express';
-import { prisma } from '../prisma';
+import { getTenantDb } from '../tenant';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { writeAudit, today, handleRouteError } from './svkkHelpers';
 
@@ -9,12 +9,13 @@ const GAUSEVA_EVENT_TYPES = ['Checkup', 'Vaccination', 'Feed', 'Shelter', 'Retir
 
 // GET /api/v1/gauseva — list Gau Seva records, optionally filtered by cattleTag / eventType
 gausevaRouter.get('/', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { cattleTag, eventType } = req.query;
     const where: any = {};
     if (typeof cattleTag === 'string' && cattleTag) where.cattleTag = cattleTag;
     if (typeof eventType === 'string' && eventType) where.eventType = eventType;
-    const records = await prisma.gausevaRecord.findMany({ where, orderBy: { createdAt: 'desc' } });
+    const records = await db.gausevaRecord.findMany({ where, orderBy: { createdAt: 'desc' } });
     return res.json({ success: true, count: records.length, data: records });
   } catch (error: any) {
     return handleRouteError(res, error, 'Could not list Gau Seva records.');
@@ -24,6 +25,8 @@ gausevaRouter.get('/', async (req: AuthenticatedRequest, res: Response) => {
 // POST /api/v1/gauseva — record a Gau Seva event. A Retirement event also marks
 // the animal retired in the herd record when a matching cattle tag exists.
 gausevaRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
+    const tenantId = req.tenant!.id;
   try {
     const { cattleTag, eventType, eventDate, notes = '', veterinarian = '' } = req.body;
     if (!cattleTag || typeof cattleTag !== 'string' || !cattleTag.trim()) {
@@ -35,9 +38,10 @@ gausevaRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
         message: `eventType must be one of: ${GAUSEVA_EVENT_TYPES.join(', ')}.`,
       });
     }
-    const created = await prisma.$transaction(async (tx) => {
+    const created = await db.$transaction(async (tx) => {
       const row = await tx.gausevaRecord.create({
         data: {
+          tenantId,
           cattleTag: cattleTag.trim(),
           eventType,
           eventDate: eventDate || today(),
@@ -67,8 +71,9 @@ gausevaRouter.post('/', async (req: AuthenticatedRequest, res: Response) => {
 
 // GET /api/v1/gauseva/:id — 404 if missing
 gausevaRouter.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const record = await prisma.gausevaRecord.findUnique({ where: { id: req.params.id } });
+    const record = await db.gausevaRecord.findUnique({ where: { id: req.params.id } });
     if (!record) return res.status(404).json({ success: false, message: 'Gau Seva record not found.' });
     return res.json({ success: true, data: record });
   } catch (error: any) {
@@ -78,14 +83,15 @@ gausevaRouter.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
 
 // PUT /api/v1/gauseva/:id
 gausevaRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
     const { eventType, eventDate, notes, veterinarian } = req.body;
-    const existing = await prisma.gausevaRecord.findUnique({ where: { id: req.params.id } });
+    const existing = await db.gausevaRecord.findUnique({ where: { id: req.params.id } });
     if (!existing) return res.status(404).json({ success: false, message: 'Gau Seva record not found.' });
     if (eventType !== undefined && !GAUSEVA_EVENT_TYPES.includes(eventType)) {
       return res.status(400).json({ success: false, message: `eventType must be one of: ${GAUSEVA_EVENT_TYPES.join(', ')}.` });
     }
-    const updated = await prisma.$transaction(async (tx) => {
+    const updated = await db.$transaction(async (tx) => {
       const row = await tx.gausevaRecord.update({
         where: { id: existing.id },
         data: {
@@ -111,10 +117,11 @@ gausevaRouter.put('/:id', async (req: AuthenticatedRequest, res: Response) => {
 
 // DELETE /api/v1/gauseva/:id
 gausevaRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response) => {
+    const db = getTenantDb(req);
   try {
-    const existing = await prisma.gausevaRecord.findUnique({ where: { id: req.params.id } });
+    const existing = await db.gausevaRecord.findUnique({ where: { id: req.params.id } });
     if (!existing) return res.status(404).json({ success: false, message: 'Gau Seva record not found.' });
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await tx.gausevaRecord.delete({ where: { id: existing.id } });
       await writeAudit(tx, req, {
         module: 'Gau Seva',
