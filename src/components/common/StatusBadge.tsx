@@ -47,8 +47,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
     s === 'SUFFICIENT' ||
     s === 'RECONCILED'
   ) {
-    dotColor = 'bg-[#2d6a4f] shadow-[0_0_6px_#2d6a4f]';
-    badgeClasses = 'bg-[#f0f7f2]/90 backdrop-blur-xs text-[#1b4332] border-[#cde6d5] shadow-2xs';
+    dotColor = 'bg-[#b4471f] shadow-[0_0_6px_#b4471f]';
+    badgeClasses = 'bg-[#fdf3e3]/90 backdrop-blur-xs text-[#8a3413] border-[#f0dfc0] shadow-2xs';
   } else if (
     s === 'WARNING' ||
     s === 'UNDER REVIEW' ||
@@ -81,7 +81,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
     s === 'CHILLING' ||
     s === 'INFO'
   ) {
-    dotColor = 'bg-emerald-600 shadow-[0_0_6px_#059669]';
+    dotColor = 'bg-forest-600 shadow-[0_0_6px_#b4471f]';
     badgeClasses = 'bg-[#f2f8f6]/90 backdrop-blur-xs text-[#205440] border-[#cbe4dc] shadow-2xs';
   }
 
