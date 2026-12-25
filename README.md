@@ -139,19 +139,23 @@ production admin is provisioned instead with `npm run provision:admin`
 
 1. On GitHub ([pandeyastha640/DairyOS-Production](https://github.com/pandeyastha640/DairyOS-Production)),
    create a codespace on `main` — setup runs automatically
-   (`postCreateCommand` installs, pushes the schema, generates the
-   Prisma client and seeds the demo accounts).
+   (`postCreateCommand` installs dependencies and runs
+   `npm run setup:db`, which generates the Prisma client, applies the
+   migrations and seeds the demo accounts).
 2. Start the API and web client in two terminals: `npm run server`
    (terminal 1) and `npm run dev` (terminal 2).
 3. Open the forwarded port **3000** and log in with a demo account
    (password `ABCD123`).
 
-3. Initialize the local schema and optional sample data:
+3. Set up the database (schema + demo data) — this is the only setup command:
 
    ```bash
-   npx prisma db push
-   npm run seed
+   npm run setup:db
    ```
+
+   It generates the Prisma client, applies the committed migrations (`prisma/migrations/0001_init` … `0006_tenant_isolation`) and seeds the demo data. It is idempotent — running it again on an up-to-date database changes nothing.
+
+   **If `npx prisma db push` fails adding `tenantId` to non-empty tables, do NOT use `--force-reset` — it deletes your data. Run `npm run setup:db` instead:** a database built earlier with `db push` has tables + data but no migration history, so plain `migrate deploy` also fails on it (P3005); `setup:db` baselines migrations 0001–0005 as already applied and then applies only 0006, which backfills every existing row to the default tenant. See [docs/DATABASE.md](docs/DATABASE.md) ("Recovering a database built with `db push`").
 
    `npm run seed` skips demo user creation unless `SEED_DEMO_PASSWORD` is explicitly set. Seed data is for local development only.
 
@@ -182,7 +186,8 @@ Legacy Playwright QA scripts under `scripts/` also perform operational mutations
 ## Database
 
 SQLite is the local/dev provider (`DATABASE_URL=file:./local.db`,
-migration `prisma/migrations/0001_init/migration.sql`, all 39 models).
+migrations `prisma/migrations/0001_init` … `0006_tenant_isolation`, all 39 models).
+Database setup is `npm run setup:db` — see "Setup" above.
 PostgreSQL 16 is the production provider: switch the Prisma provider to
 `postgresql`, generate/apply the Postgres migration, and deploy with
 `docker compose -f docker-compose.yml -f docker-compose.postgres.yml
