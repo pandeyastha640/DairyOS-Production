@@ -4,7 +4,7 @@
 
 | Environment | Provider | Connection | Migration |
 | --- | --- | --- | --- |
-| Local / dev | **SQLite** | `DATABASE_URL=file:./local.db` (relative to `prisma/`) | `prisma/migrations/0001_init/migration.sql` |
+| Local / dev | **SQLite** | `DATABASE_URL=file:./local.db` (relative to `prisma/`) | `prisma/migrations/` (0001_init … 0006_tenant_isolation) |
 | Production | **PostgreSQL 16** | `DATABASE_URL=postgresql://<user>:<password>@<host>:5432/dairyos_prod?schema=public` | Same `0001_init` migration, applied with the provider switched to `postgresql` (see below) |
 
 SQLite is the local/dev provider only. PostgreSQL is the production
@@ -22,15 +22,28 @@ seeds, or any production process at it. Local work uses `prisma/local.db`
 
 ```bash
 cp .env.example .env        # DATABASE_URL="file:./local.db"
-npx prisma migrate deploy   # applies prisma/migrations/0001_init
-npm run seed                # seeds PricingVersion 1, SystemSetting defaults, samples
+npm run setup:db            # generate + applies prisma/migrations/0001_init … 0006_tenant_isolation + seed
 ```
 
-Or, for a throwaway schema without migration history:
+`npm run setup:db` is the only setup command (see `scripts/setup-db.sh`).
+`npx prisma migrate deploy` on its own is equivalent only on a fresh
+database or one that already has migration history — it fails with
+P3005 on a database built with `db push` (see "Recovering a database
+built with `db push`" below). `npm run seed` on its own seeds
+PricingVersion 1, SystemSetting defaults, samples.
+
+Or, for a throwaway schema on a genuinely fresh/empty database only
+(no tables yet, no data to lose):
 
 ```bash
 npx prisma db push
 ```
+
+`db push` writes no migration history. Never run it on a database
+that already has tables or data — it cannot add a required column to
+non-empty tables, and it leaves the database without the history
+`migrate deploy` needs. To recover such a database, see "Recovering
+a database built with `db push`" below.
 
 `prisma/migrations/0001_init/migration.sql` is hand-written SQLite DDL
 covering the full current schema — all 39 models in `prisma/schema.prisma`
@@ -45,6 +58,39 @@ empty SQLite database (`sqlite3` — 39 tables created; 40 including the
 `_prisma_migrations` table). Keep it in sync with the schema
 whenever models change; do not edit it to fix a live database — write a
 new migration instead.
+
+## Recovering a database built with `db push`
+
+A database created with `prisma db push` before migrations existed
+has all the tables and demo rows but no `_prisma_migrations` history
+and no `Tenant` table. Two things fail on it:
+
+- `npx prisma db push` fails adding required `tenantId` (no default)
+  to the 16 non-empty tables, and suggests `--force-reset` — **do not
+  use it: it deletes all data**.
+- Plain `npx prisma migrate deploy` also fails (P3005: "The database
+  schema is not empty") — it tries to apply `0001_init` first, which
+  would CREATE TABLEs that already exist.
+
+Recover with the setup command — it baselines migrations 0001–0005
+as already applied (history only, no table changes) and then applies
+only `0006_tenant_isolation`, which inserts the default tenant first
+and adds every `tenantId` column with a default, backfilling all
+existing rows to the default tenant
+(`00000000-0000-0000-0000-000000000001`). No rows are deleted.
+
+```bash
+npm run setup:db
+```
+
+### Postgres note
+
+The baseline step is the same shape on Postgres (`migrate resolve
+--applied` for the migrations already reflected in the schema, then
+`migrate deploy`), but it is **untested on Postgres**: migration
+0006 has never been applied to a Postgres database (G4 gate still
+open). Do not claim Postgres verification for this recovery until
+the rehearsal in docs/POSTGRES_REHEARSAL.md has run it.
 
 ## Production (PostgreSQL)
 
