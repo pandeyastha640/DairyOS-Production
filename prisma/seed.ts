@@ -135,7 +135,7 @@ async function main() {
     tenantCount = tenants.length;
   } catch (err: any) {
     if (err?.code === 'P2021' || /does not exist in the current database/i.test(err?.message || '')) {
-      throw new Error('The database has no Tenant table yet — run `npx prisma migrate deploy` against this DATABASE_URL first, then retry.');
+      throw new Error('The database has no Tenant table yet — run `npm run setup:db` against this DATABASE_URL first, then retry. (Plain `npx prisma migrate deploy` does not fix a database built with `prisma db push`, which has no migration history — setup:db baselines the earlier migrations first. Never use `prisma db push --force-reset`: it deletes your data.)');
     }
     throw err;
   }
