@@ -49,6 +49,16 @@ snapshot or legacy — see the bottom of this page.
   production admin is provisioned with `npm run provision:admin`
   (env-only `PROVISION_ADMIN_*`, `--dry-run` first), never by seeding.
 
+Database setup is `npm run setup:db` — the only setup command
+(Prisma generate → migrations → seed). If `npx prisma db push` fails
+adding `tenantId` to non-empty tables, do NOT use `--force-reset` —
+run `npm run setup:db` instead; it baselines the migrations a
+`db push`-built database already reflects and applies only
+`0006_tenant_isolation`, backfilling every existing row to the
+default tenant. Plain `npx prisma migrate deploy` does not fix that
+case (P3005). Details: `docs/DATABASE.md` ("Recovering a database
+built with `db push`").
+
 ## 3. Static demo mode (no server)
 
 `npm run build:demo` builds with `VITE_DEMO_MODE=true` (see
